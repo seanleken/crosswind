@@ -1,3 +1,4 @@
+import { attachDatabasePool } from "@vercel/functions";
 import { drizzle } from "drizzle-orm/node-postgres";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import pg from "pg";
@@ -10,7 +11,7 @@ export function createDb(connectionString: string): Database {
   const pool = new pg.Pool({
     connectionString,
     max: 5,
-    // Close idle connections quickly, so a suspended function holds none open.
+    // Short, because attachDatabasePool keeps the function awake for this long after a query.
     idleTimeoutMillis: 5_000,
     connectionTimeoutMillis: 10_000,
   });
@@ -18,5 +19,7 @@ export function createDb(connectionString: string): Database {
   pool.on("error", (error) => {
     console.error("Idle database connection failed:", error.message);
   });
+  // On Vercel, closes idle connections before the function is suspended. Does nothing elsewhere.
+  attachDatabasePool(pool);
   return drizzle(pool, { schema });
 }
