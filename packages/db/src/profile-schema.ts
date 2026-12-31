@@ -1,4 +1,4 @@
-import type { DutyTimes, TripStyle } from "@crosswind/domain";
+import { ROSTER_DAYS, type DutyTimes, type RosterTargets, type TripStyle } from "@crosswind/domain";
 import { z } from "zod";
 import type { ProfileInput } from "./profile.ts";
 
@@ -51,6 +51,7 @@ export const profileSchema = z.strictObject({
     lineWindowHours: curated(positive),
     maxLineHours: curated(positive),
     periodScaling: curated(z.string()),
+    averageDailyGuaranteeMinutes: curated(count),
   }),
   trips: z.strictObject({
     lengthDays: curated(range(z.int().positive())),
@@ -63,6 +64,7 @@ export const profileSchema = z.strictObject({
   daysOff: z.strictObject({
     regularLinePerPeriod: curated(range(count)),
     reserveLinePerPeriod: curated(range(count)),
+    minBetweenTrips: curated(count),
   }),
   standby: z.strictObject({
     kind: curated(z.literal("short-call")),
@@ -76,6 +78,7 @@ export const profileSchema = z.strictObject({
   seniorityEffects: curated(
     bySeniority(z.strictObject({ weekendDaysOffShare: share, earlyReportShare: share })),
   ),
+  earlyReportBeforeHour: curated(z.int().min(0).max(24)),
   dutyTimes: z.strictObject({
     reportBeforeDepartureMinutes: curated(count),
     releaseAfterArrivalMinutes: curated(count),
@@ -85,12 +88,40 @@ export const profileSchema = z.strictObject({
 
 export type RosterProfile = z.infer<typeof profileSchema>;
 
-/** How long the longest trip may be for now. Longer ones arrive with the monthly roster in slice 4. */
-const MAX_TRIP_DAYS = 4;
+/** The profile's figures are for a bid period of about 30 days. */
+const PERIOD_DAYS = 30;
+
+export type Confidence = "evidenced" | "estimated" | "assumed";
+
+/** How many of a profile's values have each level of confidence. */
+export function countConfidence(profile: unknown): Record<Confidence, number> {
+  const counts = { evidenced: 0, estimated: 0, assumed: 0 };
+  const visit = (node: unknown): void => {
+    if (typeof node !== "object" || node === null) return;
+    if ("confidence" in node && "value" in node) {
+      const level = node.confidence;
+      if (level === "evidenced" || level === "estimated" || level === "assumed") counts[level] += 1;
+      return;
+    }
+    Object.values(node).forEach(visit);
+  };
+  visit(profile);
+  return counts;
+}
 
 /** The profile's values in the form the engine takes. */
-export function engineSettings(profile: RosterProfile): { dutyTimes: DutyTimes; style: TripStyle } {
-  const { trips, dutyTimes } = profile;
+export function engineSettings(profile: RosterProfile): {
+  dutyTimes: DutyTimes;
+  style: TripStyle;
+  targets: RosterTargets;
+} {
+  const { trips, dutyTimes, lineValue, daysOff } = profile;
+  const scale = ROSTER_DAYS / PERIOD_DAYS;
+  const target = lineValue.targetAlvHours.value;
+  const window = lineValue.lineWindowHours.value;
+  const creditMinutes = (hours: number) => Math.round(hours * 60 * scale);
+  const [fewestOff, mostOff] = daysOff.regularLinePerPeriod.value;
+  const minDaysOff = Math.ceil(fewestOff * scale);
   const [shortest, longest] = trips.lengthDays.value;
   return {
     dutyTimes: {
@@ -101,10 +132,22 @@ export function engineSettings(profile: RosterProfile): { dutyTimes: DutyTimes; 
     style: {
       lengthWeights: Object.entries(trips.lengthWeights.value)
         .map(([days, weight]) => ({ days: Number(days), weight }))
-        .filter(({ days }) => days >= shortest && days <= Math.min(longest, MAX_TRIP_DAYS)),
+        .filter(({ days }) => days >= shortest && days <= longest),
       legsPerDutyDay: trips.legsPerDutyDay.value,
       maxSitMinutes: trips.maxSitHours.value * 60,
       maxLayoverMinutes: trips.maxLayoverHours.value * 60,
+    },
+    targets: {
+      creditMinutes: {
+        min: creditMinutes(target - window),
+        target: creditMinutes(target),
+        max: creditMinutes(Math.min(target + window, lineValue.maxLineHours.value)),
+      },
+      averageDailyGuaranteeMinutes: lineValue.averageDailyGuaranteeMinutes.value,
+      daysOff: { min: minDaysOff, max: Math.max(minDaysOff, Math.floor(mostOff * scale)) },
+      minDaysOffBetweenTrips: daysOff.minBetweenTrips.value,
+      earlyReportBefore: profile.earlyReportBeforeHour.value * 60,
+      seniority: profile.seniorityEffects.value,
     },
   };
 }

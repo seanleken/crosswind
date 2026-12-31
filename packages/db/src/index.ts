@@ -1,8 +1,10 @@
 export { createDb, type Database } from "./client.ts";
 export { loadGeneratorData, type GeneratorData, type GeneratorRequest } from "./generator-data.ts";
+export type { Confidence } from "./profile-schema.ts";
 export { readHealth, type Health } from "./health.ts";
 export {
   applyProfile,
+  listAirlineChoices,
   listPickerOptions,
   publishProblems,
   setAirlineStatus,

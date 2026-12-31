@@ -1,4 +1,4 @@
-import type { Airport, Base, DutyTimes, RuleSetLimits, TripStyle, WeeklyLeg } from "../src/index.ts";
+import type { Airport, Base, DutyTimes, RosterTargets, RuleSetLimits, TripStyle, WeeklyLeg } from "../src/index.ts";
 import ruleSet from "../../../seed/rule-sets/faa-part-117.json" with { type: "json" };
 
 export const limits: RuleSetLimits = ruleSet.limits;
@@ -13,10 +13,24 @@ export const style: TripStyle = {
     { days: 2, weight: 2 },
     { days: 3, weight: 4 },
     { days: 4, weight: 4 },
+    { days: 5, weight: 2 },
   ],
   legsPerDutyDay: [2, 4],
   maxSitMinutes: 240,
   maxLayoverMinutes: 1800,
+};
+
+export const targets: RosterTargets = {
+  creditMinutes: { min: 3700, target: 4260, max: 4820 },
+  averageDailyGuaranteeMinutes: 315,
+  daysOff: { min: 13, max: 15 },
+  minDaysOffBetweenTrips: 1,
+  earlyReportBefore: 420,
+  seniority: {
+    junior: { weekendDaysOffShare: 0.2, earlyReportShare: 0.5 },
+    mid: { weekendDaysOffShare: 0.4, earlyReportShare: 0.35 },
+    senior: { weekendDaysOffShare: 0.7, earlyReportShare: 0.2 },
+  },
 };
 
 const airport = (iata: string, timeZone: string): Airport => ({ icao: `X${iata}`, iata, timeZone });

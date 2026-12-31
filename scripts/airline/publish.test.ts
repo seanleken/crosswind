@@ -11,6 +11,9 @@ import {
 import * as schema from "@crosswind/db/schema";
 import { createTestDb, type TestDb } from "@crosswind/db/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { generateRoster } from "@crosswind/domain";
+import { checkAirline } from "./check.ts";
+import { printRoster } from "./preview.ts";
 import { fetchFile, network, profile, seedMadeUpAirline, seedMadeUpReference, seeds } from "./fixtures.ts";
 import { prepareImport } from "./import.ts";
 import { parseProfile } from "@crosswind/db/profile-schema";
@@ -111,6 +114,29 @@ describe("publishing", () => {
     ]);
   });
 
+  it("checks rosters for every base, and says which bases cannot make one", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    const all = await checkAirline(db, "EXA", 12);
+    expect(all.problems.some((p) => p.startsWith("a320 ALB"))).toBe(false);
+    expect(all.problems).toContain("a320 CCC junior seed 0: no legal roster found");
+    expect(all.problems).toContain("a320 ZZZ: no departures in the imported schedule");
+
+    await applyProfile(db, { ...profile, bases: profile.bases.slice(0, 1) });
+    expect(await checkAirline(db, "EXA", 30)).toEqual({ rosters: 30, problems: [] });
+  });
+
+  it("prints a roster as text, one line for each day", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    const data = await loadGeneratorData(db, { airlineIcao: "EXA", familyId: "a320", baseCode: "ALB" });
+    const roster = data && generateRoster({ ...data, seed: 1, seniority: "mid" });
+    if (!roster) throw new Error("No roster found");
+    const text = printRoster(roster, data);
+    expect(text.match(/^[ \d]\d [A-Z]{3} {2}(FLT|OFF)/gm)).toHaveLength(28);
+    expect(text).toContain("AAA to BBB  1200Z 1530Z  (0800L AAA)  A320");
+  });
+
   it("loads what the engine needs, for live airlines only", async () => {
     const { db } = test;
     await seedMadeUpAirline(db);
@@ -122,10 +148,17 @@ describe("publishing", () => {
       ruleSetName: "FAA Part 117",
       dutyTimes: { minTurnaroundMinutes: 35 },
     });
-    expect(data?.style.lengthWeights.map((w) => w.days)).toEqual([1, 2, 3, 4]);
+    expect(data?.style.lengthWeights.map((w) => w.days)).toEqual([1, 2, 3, 4, 5]);
+    expect(data?.targets).toMatchObject({
+      // 66, 76 and 86 hours a month, and 13 to 17 days off, scaled to 28 days.
+      creditMinutes: { min: 3696, target: 4256, max: 4816 },
+      daysOff: { min: 13, max: 15 },
+    });
+    expect(data?.confidence.assumed).toBeGreaterThan(0);
     expect(data?.legs).toHaveLength(3);
     expect(await loadGeneratorData(db, { ...request, baseCode: "NOPE" })).toBeUndefined();
     await setAirlineStatus(db, "EXA", "draft");
     expect(await loadGeneratorData(db, request)).toBeUndefined();
+    expect(await loadGeneratorData(db, request, { includeDrafts: true })).toEqual(data);
   });
 });

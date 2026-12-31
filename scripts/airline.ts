@@ -1,11 +1,14 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
-import { applyProfile, publishProblems, rankBases, saveDataset, setAirlineStatus } from "@crosswind/db";
+import { applyProfile, loadGeneratorData, publishProblems, rankBases, saveDataset, setAirlineStatus } from "@crosswind/db";
 import { withDb } from "@crosswind/db/connect";
+import { generateRoster, SENIORITIES } from "@crosswind/domain";
 import { fetchFileSchema } from "./airline/aerodatabox.ts";
+import { checkAirline } from "./airline/check.ts";
 import { fetchWeek } from "./airline/fetch.ts";
 import { prepareImport } from "./airline/import.ts";
+import { printRoster } from "./airline/preview.ts";
 import { parseProfile } from "@crosswind/db/profile-schema";
 import { readAirline, readFamilies, readHolidays, readModels, readProfileAirports } from "./airline/seed-files.ts";
 import { targetDatabase } from "./target-database.ts";
@@ -15,6 +18,8 @@ const USAGE = `Usage:
   pnpm airline import <code> <file> [--dry-run] [--production]
   pnpm airline bases <code> [--production]
   pnpm airline apply <file> [--dry-run] [--production]
+  pnpm airline preview <code> --family <id> --base <code> [--seniority junior|mid|senior] [--seed n] [--production]
+  pnpm airline check <code> [--production]
   pnpm airline publish <code> [--dry-run] [--production]
   pnpm airline unpublish <code> [--dry-run] [--production]`;
 
@@ -24,6 +29,10 @@ const { values, positionals } = parseArgs({
     week: { type: "string" },
     profile: { type: "string" },
     airports: { type: "string" },
+    family: { type: "string" },
+    base: { type: "string" },
+    seniority: { type: "string", default: "mid" },
+    seed: { type: "string", default: "1" },
     "max-requests": { type: "string" },
     "dry-run": { type: "boolean", default: false },
     production: { type: "boolean", default: false },
@@ -113,11 +122,45 @@ async function applyCommand(file: string): Promise<void> {
   console.info(`Applied ${summary}.`);
 }
 
+async function previewCommand(icao: string): Promise<void> {
+  const { family: familyId, base: baseCode } = values;
+  const seniority = SENIORITIES.find((s) => s === values.seniority);
+  const seed = Number(values.seed);
+  if (!familyId || !baseCode || !seniority || !Number.isInteger(seed)) throw new Error(USAGE);
+  const url = await targetDatabase(values.production, `Preview a roster for ${icao}`);
+  const data = await withDb(url, (db) =>
+    loadGeneratorData(db, { airlineIcao: icao, familyId, baseCode }, { includeDrafts: true }),
+  );
+  if (!data) throw new Error(`Nothing to generate from for ${icao} ${familyId} ${baseCode}.`);
+  const roster = generateRoster({ ...data, seed, seniority });
+  if (!roster) throw new Error("No legal roster found.");
+  console.info(`${icao} ${familyId} ${baseCode}, ${seniority}, seed ${String(seed)}\n`);
+  console.info(printRoster(roster, data));
+}
+
+async function checkCommand(icao: string): Promise<void> {
+  const url = await targetDatabase(values.production, `Check rosters for ${icao}`);
+  const { rosters, problems } = await withDb(url, (db) => checkAirline(db, icao));
+  if (problems.length > 0) throw new Error(checkFailure(icao, problems));
+  console.info(`${String(rosters)} rosters for ${icao}, no rule violations.`);
+}
+
+function checkFailure(icao: string, problems: string[]): string {
+  const shown = problems.slice(0, 20).map((p) => `- ${p}`);
+  if (problems.length > shown.length) shown.push(`- and ${String(problems.length - shown.length)} more`);
+  return `${icao} failed its roster check.\n${shown.join("\n")}`;
+}
+
 async function statusCommand(icao: string, status: "draft" | "live"): Promise<void> {
   const url = await targetDatabase(values.production, `Set ${icao} to ${status}`);
   await withDb(url, async (db) => {
     const problems = status === "live" ? await publishProblems(db, icao) : [];
     if (problems.length > 0) throw new Error(`${icao} cannot be published.\n${problems.map((p) => `- ${p}`).join("\n")}`);
+    if (status === "live") {
+      const check = await checkAirline(db, icao);
+      if (check.problems.length > 0) throw new Error(checkFailure(icao, check.problems));
+      console.info(`${String(check.rosters)} rosters checked, no rule violations.`);
+    }
     if (values["dry-run"]) {
       console.info(`Dry run: would set ${icao} to ${status}.`);
       return;
@@ -132,6 +175,8 @@ try {
   else if (command === "import" && code && path) await importCommand(code, path);
   else if (command === "bases" && code) await basesCommand(code);
   else if (command === "apply" && code) await applyCommand(code);
+  else if (command === "preview" && code) await previewCommand(code);
+  else if (command === "check" && code) await checkCommand(code);
   else if (command === "publish" && code) await statusCommand(code, "live");
   else if (command === "unpublish" && code) await statusCommand(code, "draft");
   else throw new Error(USAGE);

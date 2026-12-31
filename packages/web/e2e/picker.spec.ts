@@ -13,8 +13,10 @@ test("picks an airline, a family and a base", async ({ page }) => {
   await expect(bases).toHaveCount(3);
   await expect(page.getByText("No flights")).toHaveCount(0);
   await bases.filter({ hasText: "ALB" }).click();
-  await expect(page.getByRole("status")).toHaveText("EX A320 ALB");
-  await expect(page).toHaveURL(/airline=EXA&family=a320&base=ALB/);
+  await expect(page.getByRole("status")).toHaveCount(0);
+  await page.getByRole("region", { name: "Seniority" }).getByRole("link", { name: "Senior" }).click();
+  await expect(page.getByRole("status")).toHaveText("EX A320 ALB senior");
+  await expect(page).toHaveURL(/airline=EXA&family=a320&base=ALB&seniority=senior/);
 
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -1,3 +1,4 @@
+import { SENIORITIES, type Seniority } from "@crosswind/domain";
 import { listPickerOptions, type PickerOption } from "@crosswind/db";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
@@ -21,6 +22,12 @@ function distinct(options: PickerOption[], key: keyof PickerOption): PickerOptio
   return [...new Map(options.map((o) => [o[key], o])).values()];
 }
 
+const seniorityTiles: Record<Seniority, { name: string; detail: string }> = {
+  junior: { name: "Junior", detail: "Fewer weekends off, more early reports" },
+  mid: { name: "Mid", detail: "Some weekends off" },
+  senior: { name: "Senior", detail: "More weekends off, fewer early reports" },
+};
+
 const link = (params: Record<string, string>) => `/generate?${new URLSearchParams(params).toString()}`;
 const perWeek = (n: number) => `${n.toLocaleString("en-US")} departures a week`;
 
@@ -31,6 +38,7 @@ export default async function GeneratePage({ searchParams }: PageProps<"/generat
   const forAirline = options.filter((o) => o.airlineIcao === params.airline);
   const forFamily = forAirline.filter((o) => o.familyId === params.family);
   const chosen = forFamily.find((o) => o.baseCode === params.base);
+  const seniority = SENIORITIES.find((s) => s === params.seniority);
 
   return (
     <>
@@ -91,15 +99,36 @@ export default async function GeneratePage({ searchParams }: PageProps<"/generat
       )}
 
       {chosen && (
+        <Step title="Seniority">
+          {SENIORITIES.map((s) => (
+            <li key={s}>
+              <OptionTile
+                href={link({
+                  airline: chosen.airlineIcao,
+                  family: chosen.familyId,
+                  base: chosen.baseCode,
+                  seniority: s,
+                })}
+                name={seniorityTiles[s].name}
+                detail={seniorityTiles[s].detail}
+                selected={s === seniority}
+              />
+            </li>
+          ))}
+        </Step>
+      )}
+
+      {chosen && seniority && (
         <div className="flex flex-wrap items-center gap-space-6">
           <GenerateForm
             airline={chosen.airlineIcao}
             family={chosen.familyId}
             base={chosen.baseCode}
-            label="Generate trip"
+            seniority={seniority}
+            label="Generate roster"
           />
           <p role="status" className="text-data">
-            {chosen.airlineIata} {chosen.familyId.toUpperCase()} {chosen.baseCode}
+            {chosen.airlineIata} {chosen.familyId.toUpperCase()} {chosen.baseCode} {seniority}
           </p>
         </div>
       )}

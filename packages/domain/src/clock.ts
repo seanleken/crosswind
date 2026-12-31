@@ -61,6 +61,12 @@ export function datesFrom(first: string, days: number): { date: string; weekday:
   });
 }
 
+export function addDays(date: string, days: number): string {
+  const day = DateTime.fromISO(date, { zone: "utc" });
+  if (!day.isValid) throw new RangeError(`Not a valid date: ${date}`);
+  return day.plus({ days }).toISODate();
+}
+
 /** Whole days from one ISO date to another. */
 export function daysBetween(from: string, to: string): number {
   const zone = { zone: "utc" };

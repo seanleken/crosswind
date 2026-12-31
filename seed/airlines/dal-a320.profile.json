@@ -122,6 +122,12 @@
       "confidence": "assumed",
       "source": null,
       "note": "Crosswind rosters are 28-day blocks; the contract figures are per bid period of about 30 days."
+    },
+    "averageDailyGuaranteeMinutes": {
+      "value": 315,
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/1482514-post2.html",
+      "note": "The contract's average daily guarantee, 5:15. Read from the research, not the contract text. Crosswind credits a trip with its block time or this much per duty, whichever is more."
     }
   },
   "trips": {
@@ -195,6 +201,12 @@
       "confidence": "evidenced",
       "source": "https://dal.alpa.org/Portals/1/Documents/committees/pbs/other/pbs-reference-handbook.pdf",
       "note": "Depends on the line value, month length and staffing."
+    },
+    "minBetweenTrips": {
+      "value": 1,
+      "confidence": "assumed",
+      "source": null,
+      "note": "Design choice: whole days off between one trip and the next."
     }
   },
   "standby": {
@@ -263,6 +275,12 @@
     "confidence": "assumed",
     "source": "https://www.airlinepilotforums.com/major/31643-delta-pilot-schedule.html",
     "note": "Design choice. The direction is sourced (forum: junior line holders mostly fly weekends); the numbers are not."
+  },
+  "earlyReportBeforeHour": {
+    "value": 7,
+    "confidence": "assumed",
+    "source": null,
+    "note": "Design choice: a report before this local hour at base counts as early for the seniority effects."
   },
   "dutyTimes": {
     "reportBeforeDepartureMinutes": {

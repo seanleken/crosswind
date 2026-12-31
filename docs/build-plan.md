@@ -185,17 +185,17 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 **Acceptance criteria**
 
-- [ ] Every trip starts and ends at the chosen base.
-- [ ] Within a duty day, each leg departs from the airport where the previous leg arrived, after at least the minimum turnaround.
-- [ ] Report time is 60 minutes before the first departure and release is 30 minutes after the last arrival (both configurable per airline).
-- [ ] Each duty day is within the maximum duty period for its report time and number of legs, and within the daily flight-time limit.
-- [ ] Rest between duty days is at least 10 hours.
-- [ ] All legs in a trip use aircraft from the chosen family.
-- [ ] The rule checker is a separate function that takes any trip and returns either "legal" or a list of named violations.
-- [ ] A property test generates at least 1,000 trips across random seeds and bases, and the checker reports zero violations.
-- [ ] Table tests feed the checker hand-written illegal trips (short rest, over-length duty, broken chain) and each is rejected for the right reason.
-- [ ] Generation for one trip completes in under 500 ms on the deployed app.
-- [ ] If no legal trip exists for the inputs, the user sees a clear message, not an error page.
+- [x] Every trip starts and ends at the chosen base.
+- [x] Within a duty day, each leg departs from the airport where the previous leg arrived, after at least the minimum turnaround.
+- [x] Report time is 60 minutes before the first departure and release is 30 minutes after the last arrival (both configurable per airline).
+- [x] Each duty day is within the maximum duty period for its report time and number of legs, and within the daily flight-time limit.
+- [x] Rest between duty days is at least 10 hours.
+- [x] All legs in a trip use aircraft from the chosen family.
+- [x] The rule checker is a separate function that takes any trip and returns either "legal" or a list of named violations.
+- [x] A property test generates at least 1,000 trips across random seeds and bases, and the checker reports zero violations.
+- [x] Table tests feed the checker hand-written illegal trips (short rest, over-length duty, broken chain) and each is rejected for the right reason.
+- [x] Generation for one trip completes in under 500 ms on the deployed app.
+- [x] If no legal trip exists for the inputs, the user sees a clear message, not an error page.
 
 ---
 

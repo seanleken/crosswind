@@ -1,7 +1,11 @@
 export { formatDuration, formatLocal, formatZulu, minutesBetween } from "./time.ts";
 export type { DutyPeriodBand, FlightTimeBand, RollingLimit, RuleSetLimits } from "./rule-set.ts";
 export { checkTrip, type CheckResult, type TripRule, type TripRules, type Violation } from "./check-trip.ts";
-export { generateTrip, type TripInput, type TripStyle } from "./generate-trip.ts";
+export { checkRoster, type RosterCheckResult, type RosterRule, type RosterViolation } from "./check-roster.ts";
+export type { TripStyle } from "./find-trip.ts";
+export { generateRoster, type RosterInput } from "./generate-roster.ts";
+export { ROSTER_DAYS, SENIORITIES, type Roster, type RosterTargets, type Seniority } from "./roster.ts";
+export { summariseRoster, type RosterDay, type RosterSummary } from "./summarise-roster.ts";
 export { summariseTrip, type DutySummary, type TripSummary } from "./summarise-trip.ts";
 export type { WeeklyLeg } from "./timetable.ts";
 export type { Airport, Base, Duty, DutyTimes, Trip, TripLeg } from "./trip.ts";

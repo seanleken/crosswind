@@ -1,8 +1,8 @@
-import type { Airport, Base, DutyTimes, RuleSetLimits, TripStyle, WeeklyLeg } from "@crosswind/domain";
+import type { Airport, Base, DutyTimes, RosterTargets, RuleSetLimits, TripStyle, WeeklyLeg } from "@crosswind/domain";
 import { and, eq } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Database } from "./client.ts";
-import { engineSettings, profileSchema } from "./profile-schema.ts";
+import { countConfidence, engineSettings, profileSchema, type Confidence } from "./profile-schema.ts";
 import { latestDatasetId } from "./schedule.ts";
 import { airline, airport, base, rosterProfile, ruleSet, scheduleDataset, scheduledLeg } from "./schema.ts";
 
@@ -20,16 +20,22 @@ export interface GeneratorData {
   limits: RuleSetLimits;
   dutyTimes: DutyTimes;
   style: TripStyle;
+  targets: RosterTargets;
+  confidence: Record<Confidence, number>;
   airlineIata: string;
   baseName: string;
   ruleSetName: string;
   rosterType: string;
 }
 
-/** Everything the engine needs for one live airline, family and base. Undefined if there is no such choice. */
+/**
+ * Everything the engine needs for one airline, family and base. Undefined if there is no such choice.
+ * Draft airlines are left out unless asked for, which only the admin tool does.
+ */
 export async function loadGeneratorData(
   db: Database,
   { airlineIcao, familyId, baseCode }: GeneratorRequest,
+  { includeDrafts = false } = {},
 ): Promise<GeneratorData | undefined> {
   const [found] = await db
     .select({
@@ -53,7 +59,7 @@ export async function loadGeneratorData(
     .innerJoin(scheduleDataset, eq(scheduleDataset.id, latestDatasetId(airline.icao)))
     .where(
       and(
-        eq(airline.status, "live"),
+        includeDrafts ? undefined : eq(airline.status, "live"),
         eq(base.airlineIcao, airlineIcao),
         eq(base.familyId, familyId),
         eq(base.code, baseCode),
@@ -92,6 +98,7 @@ export async function loadGeneratorData(
     firstMonday: found.firstMonday,
     limits: found.limits,
     ...engineSettings(profileSchema.parse(found.profile)),
+    confidence: countConfidence(found.profile),
     airlineIata: found.airlineIata,
     baseName: found.baseName,
     ruleSetName: found.ruleSetName,

@@ -39,19 +39,20 @@ function LegRow({ leg, familyName }: { leg: TripLeg; familyName: string }) {
 }
 
 interface DutyCardProps {
+  id: string;
   duty: Duty;
   summary: DutySummary;
   /** Shown when the source does not say which aircraft in the family it is. */
   familyName: string;
 }
 
-export function DutyCard({ duty, summary, familyName }: DutyCardProps) {
+export function DutyCard({ id, duty, summary, familyName }: DutyCardProps) {
   const from = duty.legs[0]?.origin;
   const to = duty.legs.at(-1)?.destination;
   if (!from || !to) return null;
   const heading = `Day ${String(summary.day)}`;
   return (
-    <section aria-label={heading} className="flex flex-col gap-space-6 rounded-lg bg-surface p-space-4 md:p-7">
+    <section id={id} aria-label={heading} className="flex flex-col gap-space-6 rounded-lg bg-surface p-space-4 md:p-7">
       <header className="flex items-baseline gap-space-3">
         <h2 className="text-title">{heading}</h2>
         <span className="text-data-sm text-ink-muted uppercase">{WEEKDAYS[summary.weekday - 1]}</span>

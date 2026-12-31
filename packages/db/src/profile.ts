@@ -60,6 +60,18 @@ export async function publishProblems(db: Database, airlineIcao: string): Promis
   ];
 }
 
+/** Every family and base in an airline's profiles, live or not. */
+export async function listAirlineChoices(
+  db: Database,
+  airlineIcao: string,
+): Promise<{ familyId: string; baseCode: string }[]> {
+  return db
+    .select({ familyId: base.familyId, baseCode: base.code })
+    .from(base)
+    .where(eq(base.airlineIcao, airlineIcao))
+    .orderBy(asc(base.familyId), asc(base.code));
+}
+
 export async function setAirlineStatus(
   db: Database,
   airlineIcao: string,

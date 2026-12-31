@@ -2,7 +2,8 @@ import Link from "next/link";
 
 interface OptionTileProps {
   href: string;
-  code: string;
+  /** Left out when the choice has no code. */
+  code?: string;
   name: string;
   detail?: string;
   selected: boolean;
@@ -19,8 +20,8 @@ export function OptionTile({ href, code, name, detail, selected }: OptionTilePro
         selected ? "border-accent" : "border-line"
       }`}
     >
-      <span className="text-data-code">{code}</span>
-      <span className="text-body">{name}</span>
+      {code && <span className="text-data-code">{code}</span>}
+      <span className={code ? "text-body" : "text-title"}>{name}</span>
       {detail && <span className="text-data-sm text-ink-muted">{detail}</span>}
     </Link>
   );
