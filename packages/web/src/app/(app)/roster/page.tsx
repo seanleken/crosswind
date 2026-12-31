@@ -21,7 +21,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
           The schedule from {data.baseName} cannot fill 28 days within the duty limits. Try another base.
         </p>
         <Link
-          href={back}
+          href={`${back}&step=base`}
           className="text-body-strong inline-flex min-h-12 items-center rounded-md bg-accent px-space-6 text-on-accent"
         >
           Choose another base
@@ -36,7 +36,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
       <header className="flex flex-wrap items-end justify-between gap-space-4">
         <div className="flex flex-col gap-space-2">
           <p className="text-data-sm text-ink-muted uppercase">
-            {data.airlineIata} {choice.family} {choice.base} {choice.seniority}
+            {data.airlineIata} · {choice.family} family · {choice.base} · {choice.seniority} seniority
           </p>
           <h1 className="text-display">28-day roster</h1>
         </div>
@@ -61,8 +61,9 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
       <MonthGrid
         days={summary.days}
         roster={roster}
-        tripHref={(trip, duty) =>
-          `/roster/trip?${query}&trip=${String(trip + 1)}${duty === undefined ? "" : `#duty-${String(duty + 1)}`}`
+        trips={summary.trips}
+        tripHref={(trip, day) =>
+          `/roster/trip?${query}&trip=${String(trip + 1)}${day === undefined ? "" : `#day-${String(day)}`}`
         }
       />
 

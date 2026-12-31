@@ -6,9 +6,9 @@ const rosterTypes: Record<string, string> = { "seniority-trip-lines": "Seniority
 export function RosterSource({ data }: { data: GeneratorData }) {
   const { evidenced, estimated, assumed } = data.confidence;
   return (
-    <p className="text-data-sm text-ink-muted">
-      {rosterTypes[data.rosterType] ?? data.rosterType}. {data.ruleSetName} duty limits. Profile values: {evidenced}{" "}
-      evidenced, {estimated} estimated, {assumed} assumed.
+    <p className="text-data-sm text-ink-muted uppercase">
+      {rosterTypes[data.rosterType] ?? data.rosterType} · {data.ruleSetName} · Profile: {evidenced} evidenced,{" "}
+      {estimated} estimated, {assumed} assumed
     </p>
   );
 }

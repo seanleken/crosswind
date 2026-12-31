@@ -207,18 +207,18 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 **Acceptance criteria**
 
-- [ ] The roster covers 28 consecutive days starting on a Monday, each marked as a flying duty, a day off, or (from slice 7) standby.
-- [ ] Total credited hours fall inside the airline profile's range. Profiles hold per-month figures from the research, and the generator scales them to 28 days.
-- [ ] The roster respects the cumulative limits: 100 flight hours in any 672 hours, 60 duty hours in any 168 hours and 190 in any 672 hours, and 30 consecutive hours free of duty in any 168 hours.
-- [ ] Days off meet the profile's monthly minimum.
-- [ ] Seniority changes the result in a measurable way: across 200 seeds, senior rosters have more weekend days off and fewer early reports than junior rosters.
-- [ ] The whole-roster checker reports zero violations across at least 500 seeded rosters covering every base and family combination.
-- [ ] The same request and seed reproduce the identical roster; a "regenerate" action uses a new seed.
-- [ ] The month view shows block hours, duty hours, number of legs, days off and nights away.
-- [ ] Each roster shows which roster type and rule set produced it, and the confidence level of that airline's profile.
-- [ ] Generation completes in under 2 seconds on the deployed app.
-- [ ] `airline preview <code> --family --base --seed` prints a generated roster for a draft or live airline in the terminal.
-- [ ] `airline check <code>` generates at least 500 seeded rosters across the airline's bases and families and reports any rule violations. Publishing an airline is blocked until this passes.
+- [x] The roster covers 28 consecutive days starting on a Monday, each marked as a flying duty (`FLT`), a layover day with no report (`LAY`), a day off (`OFF`), or (from slice 7) standby (`SBY`).
+- [x] Total credited hours fall inside the airline profile's range. Profiles hold per-month figures from the research, and the generator scales them to 28 days.
+- [x] The roster respects the cumulative limits: 100 flight hours in any 672 hours, 60 duty hours in any 168 hours and 190 in any 672 hours, and 30 consecutive hours free of duty in any 168 hours.
+- [x] Days off meet the profile's monthly minimum.
+- [x] Seniority changes the result in a measurable way: across 200 seeds, senior rosters have more weekend days off and fewer early reports than junior rosters.
+- [x] The whole-roster checker reports zero violations across at least 500 seeded rosters covering every base and family combination.
+- [x] The same request and seed reproduce the identical roster; a "regenerate" action uses a new seed.
+- [x] The month view shows block hours, duty hours, number of legs, days off and nights away.
+- [x] Each roster shows which roster type and rule set produced it, and the confidence level of that airline's profile.
+- [x] Generation completes in under 2 seconds on the deployed app.
+- [x] `airline preview <code> --family --base --seed` prints a generated roster for a draft or live airline in the terminal.
+- [x] `airline check <code>` generates at least 500 seeded rosters across the airline's bases and families and reports any rule violations. Publishing an airline is blocked until this passes.
 
 **Profile:** the Delta A320 profile is written (`dal-a320.profile.json`). Line values, the line window, reserve days off and the short-call window come from the pilots' union handbooks and contract documents. Trip lengths, legs per day and regular-line days off come from forum posts. Standby share, call-out probability and the seniority effects are design choices marked "assumed".
 

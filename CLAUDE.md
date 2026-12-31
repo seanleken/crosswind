@@ -8,6 +8,7 @@ The name is only a name. Do not theme copy, code names or visuals around wind, w
 
 - `docs/build-plan.md`: the slices, in order, each with acceptance criteria. Work one slice at a time.
 - `docs/design-system.md` and `packages/web/src/styles/theme.css`: the look and the written UI patterns.
+- `docs/mockups/`: reference screens, with a README saying which slice each belongs to.
 - `seed/`: curated airline data. Every curated value has a source and a confidence level.
 
 ## Scope
@@ -68,7 +69,7 @@ Stop and ask before: changing anything in auth flows or session handling; writin
 - Dark only. Use the theme tokens; never hard-code a colour, radius or font.
 - Sans (Space Grotesk) for headings, routes, buttons and prose. Mono (IBM Plex Mono) for anything read as a code, time or number.
 - Times: `1055Z`, four digits, no colon. Local time second and smaller: `0555L ATL`. Durations: `07:45`.
-- Duty codes: `FLT`, `SBY`, `OFF`, uppercase, in their duty colour, always as text.
+- Duty codes: `FLT`, `LAY`, `SBY`, `OFF`, uppercase, in their duty colour, always as text.
 - One accent-filled button per view.
 - Real `<button>`, `<a>` and labelled inputs. Targets at least 44px tall.
 - No images, illustrations or emoji.

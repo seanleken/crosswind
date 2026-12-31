@@ -16,8 +16,10 @@ export function printRoster(roster: Roster, data: GeneratorData): string {
   const dayLines = (day: RosterDay, index: number): string[] => {
     const label = `${String(index + 1).padStart(2)} ${WEEKDAYS[day.weekday - 1] ?? ""}`;
     if (day.kind === "off") return [`${label}  OFF`];
-    const duty = day.duty === undefined ? undefined : roster.trips[day.trip]?.duties[day.duty];
-    if (!duty) return [`${label}  FLT  away, no report`];
+    if (day.kind === "layover") return [`${label}  LAY  ${day.airport.iata}, no report`];
+    const duty = roster.trips[day.trip]?.duties[day.duty];
+    if (!duty) return [];
+    if (day.kind === "release") return [`${label}  FLT  release ${formatZulu(duty.release)}`];
     return [
       `${label}  FLT  report ${formatZulu(duty.report)}  release ${formatZulu(duty.release)}`,
       ...duty.legs.map(

@@ -1,16 +1,18 @@
 import { datesFrom, daysBetween, toLocal, toMinute } from "./clock.ts";
 import { ROSTER_DAYS, type Roster, type RosterTargets } from "./roster.ts";
-import { summariseTrip } from "./summarise-trip.ts";
+import { summariseTrip, type TripDay, type TripSummary } from "./summarise-trip.ts";
 import type { Base, Trip } from "./trip.ts";
 
 export type RosterDay = { date: string; weekday: number } & (
   | { kind: "off" }
-  /** `duty` is undefined on a day spent away with no report. */
-  | { kind: "flying"; trip: number; duty: number | undefined }
+  /** `trip` counts from 0, `tripDay` from 1. */
+  | ({ trip: number; tripDay: number } & TripDay)
 );
 
 export interface RosterSummary {
   days: RosterDay[];
+  /** One for each trip, in the same order. */
+  trips: TripSummary[];
   creditMinutes: number;
   blockMinutes: number;
   dutyMinutes: number;
@@ -39,19 +41,12 @@ export function summariseRoster(roster: Roster, base: Base, targets: RosterTarge
   roster.trips.forEach((trip, tripIndex) => {
     const [first] = trip.duties;
     const start = first ? daysBetween(roster.firstDate, local(first.report).date) : 0;
-    const summary = trips[tripIndex];
-    for (let i = 0; i < (summary?.days ?? 0); i++) {
+    trips[tripIndex]?.calendar.forEach((tripDay, i) => {
       const day = days[start + i];
-      if (!day) continue;
-      const duty = summary?.duties.findIndex((d) => d.day === i + 1) ?? -1;
-      days[start + i] = {
-        date: day.date,
-        weekday: day.weekday,
-        kind: "flying",
-        trip: tripIndex,
-        duty: duty === -1 ? undefined : duty,
-      };
-    }
+      if (!day) return;
+      const { date, weekday } = day;
+      days[start + i] = { date, weekday, trip: tripIndex, tripDay: i + 1, ...tripDay };
+    });
   });
 
   const total = (key: "blockMinutes" | "dutyMinutes" | "legs" | "nightsAway") =>
@@ -60,6 +55,7 @@ export function summariseRoster(roster: Roster, base: Base, targets: RosterTarge
   const off = days.filter((d) => d.kind === "off");
   return {
     days,
+    trips,
     creditMinutes: roster.trips.reduce(
       (sum, trip, i) => sum + tripCredit(trip, trips[i]?.blockMinutes ?? 0, targets.averageDailyGuaranteeMinutes),
       0,

@@ -6,6 +6,6 @@ export type { TripStyle } from "./find-trip.ts";
 export { generateRoster, type RosterInput } from "./generate-roster.ts";
 export { ROSTER_DAYS, SENIORITIES, type Roster, type RosterTargets, type Seniority } from "./roster.ts";
 export { summariseRoster, type RosterDay, type RosterSummary } from "./summarise-roster.ts";
-export { summariseTrip, type DutySummary, type TripSummary } from "./summarise-trip.ts";
+export { summariseTrip, type DutySummary, type TripDay, type TripSummary } from "./summarise-trip.ts";
 export type { WeeklyLeg } from "./timetable.ts";
 export type { Airport, Base, Duty, DutyTimes, Trip, TripLeg } from "./trip.ts";

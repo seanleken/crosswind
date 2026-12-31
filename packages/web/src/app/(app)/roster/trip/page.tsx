@@ -1,8 +1,9 @@
-import { formatDuration, summariseTrip } from "@crosswind/domain";
+import { formatDuration } from "@crosswind/domain";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { DutyCard } from "@/components/duty-card";
+import { dayLabel } from "@/components/labels";
 import { RosterSource } from "@/components/roster-source";
 import { TotalsStrip } from "@/components/totals-strip";
 import { rosterFromParams } from "@/server/roster";
@@ -13,24 +14,29 @@ export default async function TripPage({ searchParams }: PageProps<"/roster/trip
   const { choice, query, data, result } = await rosterFromParams(searchParams);
   const number = Number((await searchParams).trip);
   const trip = result?.roster.trips[number - 1];
-  if (!trip) redirect(`/roster?${query}`);
-  const summary = summariseTrip(trip, data.base);
+  const summary = result?.summary.trips[number - 1];
+  if (!trip || !summary) redirect(`/roster?${query}`);
+
+  const days = result.summary.days.flatMap((day, i) =>
+    day.kind !== "off" && day.trip === number - 1 ? [{ ...day, label: dayLabel(day.weekday, i + 1) }] : [],
+  );
+  const dates = [...new Set([days[0]?.label, days.at(-1)?.label])].join(" to ");
+  const from = trip.duties[0]?.legs[0]?.origin.iata;
+  const to = trip.duties.at(-1)?.legs.at(-1)?.destination.iata;
 
   return (
     <>
-      <header className="flex flex-wrap items-end justify-between gap-space-4">
-        <div className="flex flex-col gap-space-2">
-          <p className="text-data-sm text-ink-muted uppercase">
-            {data.airlineIata} {choice.family} {choice.base} trip {number}
-          </p>
-          <h1 className="text-display">{summary.days}-day trip</h1>
-        </div>
+      <header className="flex flex-col items-start gap-space-2">
         <Link
           href={`/roster?${query}`}
-          className="text-body-strong inline-flex min-h-12 items-center rounded-md border border-line px-space-6"
+          className="text-body inline-flex min-h-11 items-center text-ink-muted underline"
         >
-          Back to roster
+          Back to 28-day roster
         </Link>
+        <p className="text-data-sm text-ink-muted uppercase">
+          Trip {number} of {result.roster.trips.length} · {dates} · {from} to {to}
+        </p>
+        <h1 className="text-display">Trip {number}</h1>
       </header>
 
       <TotalsStrip
@@ -38,22 +44,44 @@ export default async function TripPage({ searchParams }: PageProps<"/roster/trip
           ["Block", formatDuration(summary.blockMinutes)],
           ["Duty", formatDuration(summary.dutyMinutes)],
           ["Legs", String(summary.legs)],
+          ["Days", String(summary.days)],
           ["Nights away", String(summary.nightsAway)],
         ]}
       />
 
-      {trip.duties.map((duty, i) => {
-        const dutySummary = summary.duties[i];
+      {days.map((day) => {
+        const id = `day-${String(day.tripDay)}`;
+        const heading = `${day.label} · Day ${String(day.tripDay)}`;
+        if (day.kind === "layover") {
+          return (
+            <section
+              key={id}
+              id={id}
+              aria-label={heading}
+              className="flex flex-wrap items-center gap-x-space-6 gap-y-space-2 rounded-lg border border-line px-space-4 py-5 md:px-7"
+            >
+              <h2 className="text-label">{heading}</h2>
+              <span className="text-data-code text-ink-muted">LAY</span>
+              <p className="text-body text-ink-muted">Layover in {day.airport.iata}. No report.</p>
+            </section>
+          );
+        }
+        const duty = trip.duties[day.duty];
+        const dutySummary = summary.duties[day.duty];
+        // The day a late duty is released is already on that duty's card.
+        if (day.kind === "release" || !duty || !dutySummary) return null;
+        const next = trip.duties[day.duty + 1];
+        const nextWeekday = summary.duties[day.duty + 1]?.weekday;
         return (
-          dutySummary && (
-            <DutyCard
-              key={duty.report}
-              id={`duty-${String(i + 1)}`}
-              duty={duty}
-              summary={dutySummary}
-              familyName={choice.family.toUpperCase()}
-            />
-          )
+          <DutyCard
+            key={id}
+            id={id}
+            duty={duty}
+            summary={dutySummary}
+            heading={heading}
+            next={next && nextWeekday ? { report: next.report, weekday: nextWeekday } : undefined}
+            familyName={choice.family.toUpperCase()}
+          />
         );
       })}
 

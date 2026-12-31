@@ -1,33 +1,48 @@
 import { expect, test } from "@playwright/test";
 
-test("picks an airline, a family and a base", async ({ page }) => {
+test("asks for an airline, a family, a base and a seniority, one step at a time", async ({ page }) => {
+  const question = page.getByRole("heading", { level: 2 });
+  const next = page.getByRole("button", { name: "Continue" });
+  const steps = page.getByRole("navigation", { name: "Steps" });
+
   await page.goto("/");
   await page.getByRole("link", { name: "New roster" }).click();
-  await expect(page.getByRole("region", { name: "Aircraft family" })).toHaveCount(0);
+  await expect(question).toHaveText("Which airline?");
+  // The only airline is already selected.
+  await expect(page.getByRole("radio", { name: "Example Air" })).toBeChecked();
+  await next.click();
 
-  await page.getByRole("link", { name: "Example Air" }).click();
-  await expect(page.getByRole("region", { name: "Base" })).toHaveCount(0);
-  await page.getByRole("link", { name: "A320 family" }).click();
+  await expect(question).toHaveText("Which aircraft family?");
+  await expect(steps.getByRole("link", { name: "Airline EX" })).toBeVisible();
+  await page.getByText("A320 family").click();
+  await next.click();
 
-  const bases = page.getByRole("region", { name: "Base" }).getByRole("link");
-  await expect(bases).toHaveCount(3);
-  await expect(page.getByText("No flights")).toHaveCount(0);
-  await bases.filter({ hasText: "ALB" }).click();
-  await expect(page.getByRole("status")).toHaveCount(0);
-  await page.getByRole("region", { name: "Seniority" }).getByRole("link", { name: "Senior" }).click();
-  await expect(page.getByRole("status")).toHaveText("EX A320 ALB senior");
-  await expect(page).toHaveURL(/airline=EXA&family=a320&base=ALB&seniority=senior/);
+  await expect(question).toHaveText("Which base?");
+  await expect(page.getByRole("radio")).toHaveCount(3);
+  await next.click();
+  await expect(question).toHaveText("Which base?");
+  await page.getByText("ALB", { exact: true }).click();
+  await next.click();
 
+  await expect(question).toHaveText("How senior?");
+  await page.getByText("Senior", { exact: true }).click();
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
   );
   expect(overflow).toBe(0);
+
+  // Changing an earlier answer keeps the others that still fit.
+  await steps.getByRole("link", { name: "Base ALB" }).click();
+  await expect(page.getByRole("radio", { name: /ALB/ })).toBeChecked();
+  await next.click();
+  await page.getByText("Senior", { exact: true }).click();
+  await page.getByRole("button", { name: "Generate roster" }).click();
+  await expect(page).toHaveURL(/\/roster\?.*airline=EXA&family=a320&base=ALB&seniority=senior&seed=\d+/);
 });
 
-test("ignores choices that do not exist", async ({ page }) => {
-  await page.goto("/generate?airline=NOPE&family=x&base=y");
-  await expect(page.getByRole("link", { name: "Example Air" })).toBeVisible();
-  await expect(page.getByRole("status")).toHaveCount(0);
+test("asks again for choices that do not exist", async ({ page }) => {
+  await page.goto("/generate?airline=NOPE&family=x&base=y&step=seniority");
+  await expect(page.getByRole("heading", { level: 2 })).toHaveText("Which airline?");
 });
 
 test("the data page lists the dataset with its source, licence and import date", async ({ page }) => {

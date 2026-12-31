@@ -23,6 +23,7 @@ it("counts days and nights by date at base, so a long layover can be two nights"
   };
   expect(summariseTrip(trip, hub)).toEqual({
     days: 3,
+    calendar: [{ kind: "flying", duty: 0 }, { kind: "layover", airport: MID }, { kind: "flying", duty: 1 }],
     nightsAway: 2,
     legs: 2,
     blockMinutes: 240,
@@ -32,4 +33,13 @@ it("counts days and nights by date at base, so a long layover can be two nights"
       { day: 3, weekday: 3, dutyMinutes: 180, blockMinutes: 120, restMinutes: undefined },
     ],
   });
+});
+
+it("marks a last day that only holds a release after midnight as neither a layover nor a duty", () => {
+  const trip = {
+    duties: [
+      { report: "2026-12-08T00:00:00Z", release: "2026-12-08T05:30:00Z", legs: [leg(HUB, MID, "2026-12-08T01:00:00Z", "2026-12-08T02:30:00Z"), leg(MID, HUB, "2026-12-08T03:30:00Z", "2026-12-08T05:00:00Z")] },
+    ],
+  };
+  expect(summariseTrip(trip, hub).calendar).toEqual([{ kind: "flying", duty: 0 }, { kind: "release", duty: 0 }]);
 });

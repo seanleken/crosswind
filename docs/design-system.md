@@ -13,7 +13,7 @@ The name is only a name. Do not theme anything around wind, weather or direction
 
 ## Content rules
 
-- Duty codes: `FLT` flying duty, `SBY` standby, `OFF` day off. Uppercase, monospace, in the matching `duty-*` colour, and always as text. Colour never carries the meaning alone.
+- Duty codes: `FLT` flying duty, `LAY` layover (a day away from base with no report), `SBY` standby, `OFF` day off. Uppercase, monospace, in the matching `duty-*` colour (`LAY` in `ink-muted`), and always as text. Colour never carries the meaning alone.
 - Times: `1055Z`, four digits, no colon. Durations: `07:45`, with a colon. Local times: `0555L ATL`.
 - Routes: `ATL to MCO`, airport codes in the sans face at `title` size, the word "to" in `ink-muted`.
 - Flight numbers and aircraft types: monospace, no space (`DL1187`, `A321`).
@@ -71,11 +71,12 @@ No components are coded yet. Build these from the tokens.
 | Pill | `radius-pill`, `accent` fill, `on-accent` text, 11px weight 700, uppercase |
 | Day tile | `surface`, `radius-md`, `space-4` padding, at least 124px tall: date in `data-sm`, duty code in `data-code` in its `duty-*` colour, subtext in `data-sm`. Today has a 1px `accent` border |
 | Week strip | Seven day tiles in an equal grid, gap `space-3`, under a `label` heading |
-| Month grid | The same day tiles in rows of seven, one row per week; days outside the roster are empty cells with a `line` border |
+| Month grid | Rows of seven, one per week, under a legend of the duty codes. A trip is one joined `surface` block with a header (`Trip 1 · 5 days · 19:40 block`) and a `line` rule between its days; a trip that runs into the next week starts again there as "continued". Days off are outlined with a `line` border and no fill. On a narrow screen a trip takes the full width with its days stacked |
 | Totals strip | Five outlined tiles (1px `line`, `radius-md`): `label` over `data-lg` |
 | Primary button | `accent` fill, `on-accent` text, `body-strong`, `radius-md`, at least 48px tall, `space-6` side padding |
 | Secondary button | 1px `line` border, `ink` text, same size as primary |
-| Picker | Three steps (airline, aircraft family, base) as large option tiles on `surface` with `radius-md`; the chosen tile has a 1px `accent` border; each tile shows the code in `data-code` and the name in `body` |
+| Layover row | On the trip page, a day with no report: 1px `line` border, `radius-lg`, no fill, one line |
+| Picker | One question per screen (airline, aircraft family, base, seniority; standby from slice 7). Numbered pills across the top show each answer and link back to it. Options are radio buttons drawn as large tiles on `surface` with `radius-md`; the chosen tile is on `surface-raised` with a 1px `accent` border; each tile shows the code in `data-code` and the name in `body` |
 | Standby reveal | A day tile in `duty-standby` whose outcome is hidden until reached; on reveal it becomes either a duty card or a one-line "Released" state |
 | Form field | Label in `label` above; input on `surface` with 1px `line`, `radius-md`, at least 48px tall; error text in `danger` below |
 | Empty state | One `title` line, one `body` line in `ink-muted`, one primary button; no illustration |

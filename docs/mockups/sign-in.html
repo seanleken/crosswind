@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in and code entry · Crosswind mockup</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<div style="min-height: 760px; box-sizing: border-box; padding: var(--space-12); background: var(--ground); display: flex; flex-direction: column; gap: var(--space-8)">
+<a href="#" style="font: 700 18px/24px var(--font-sans); letter-spacing: 0.02em">Crosswind</a>
+<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: var(--space-12)">
+<section style="flex: 0 1 420px; display: flex; flex-direction: column; gap: var(--space-3)">
+<div class="text-label">Step 1 · password</div>
+<form style="background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-6)">
+<h1 class="text-display" style="margin: 0">Sign in</h1>
+<div style="display: flex; flex-direction: column; gap: var(--space-2)">
+<label class="text-label" for="who">Username or email</label>
+<input id="who" type="text" value="skipper" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 var(--space-4); background: var(--ground); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-md); font: 400 15px/22px var(--font-sans)">
+</div>
+<div style="display: flex; flex-direction: column; gap: var(--space-2)">
+<label class="text-label" for="pw">Password</label>
+<input id="pw" type="password" value="xxxxxxxxxxxx" style="box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 var(--space-4); background: var(--ground); color: var(--ink); border: 1px solid var(--danger); border-radius: var(--radius-md); font: 400 15px/22px var(--font-sans)">
+<div class="text-body" style="color: var(--danger)">That username and password don't match.</div>
+</div>
+<button type="submit" class="text-body-strong" style="min-height: 48px; border: 0; border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); cursor: pointer">Sign in</button>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3)">
+<a href="#" class="text-body" style="color: var(--ink-muted); padding: var(--space-3) 0">Forgot password?</a>
+<a href="#" class="text-body" style="color: var(--accent); padding: var(--space-3) 0">Create an account</a>
+</div>
+</form>
+</section>
+<section style="flex: 0 1 420px; display: flex; flex-direction: column; gap: var(--space-3)">
+<div class="text-label">Step 2 · emailed code</div>
+<form style="background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-8); display: flex; flex-direction: column; gap: var(--space-6)">
+<h1 class="text-display" style="margin: 0">Check your email</h1>
+<p class="text-body" style="margin: 0; color: var(--ink-muted)">We sent a 6-digit code to the address on your account. It expires in 5 minutes.</p>
+<div style="display: flex; flex-direction: column; gap: var(--space-2)">
+<label class="text-label" for="code">Code</label>
+<input id="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" value="4 1 9 0" style="box-sizing: border-box; width: 100%; min-height: 64px; padding: 0 var(--space-4); background: var(--ground); color: var(--ink); border: 1px solid var(--accent); border-radius: var(--radius-md); font: 500 24px/28px var(--font-mono); letter-spacing: 0.3em; text-align: center">
+<div class="text-data-sm" style="color: var(--ink-muted)">2 ATTEMPTS LEFT</div>
+</div>
+<label class="text-body" style="display: flex; align-items: center; gap: var(--space-3); min-height: 44px; cursor: pointer">
+<input type="checkbox" checked style="width: 20px; height: 20px; accent-color: #FF8A5B">
+Trust this device for 30 days
+</label>
+<button type="submit" class="text-body-strong" style="min-height: 48px; border: 0; border-radius: var(--radius-md); background: var(--accent); color: var(--on-accent); cursor: pointer">Verify</button>
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-3)">
+<a href="#" class="text-body" style="color: var(--ink-muted); padding: var(--space-3) 0">Send a new code</a>
+<a href="#" class="text-body" style="color: var(--ink-muted); padding: var(--space-3) 0">Use a different account</a>
+</div>
+</form>
+</section>
+</div>
+</div>
+</body>
+</html>
