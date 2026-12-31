@@ -5,7 +5,9 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./connect": "./src/connect.ts",
     "./migrate": "./src/migrate.ts",
+    "./schema": "./src/schema.ts",
     "./testing": "./src/testing.ts"
   },
   "scripts": {

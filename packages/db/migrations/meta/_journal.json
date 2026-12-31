@@ -15,6 +15,13 @@
       "when": 1798704703758,
       "tag": "0001_health_row",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798709779841,
+      "tag": "0002_schedule",
+      "breakpoints": true
     }
   ]
 }

@@ -1,0 +1,14 @@
+{
+  "$comment": "Airlines Crosswind can import. Each starts as a draft. `flightCodes` are the airline codes whose flights belong to it, including separate operating units.",
+  "airlines": [
+    {
+      "icao": "DAL",
+      "iata": "DL",
+      "name": "Delta Air Lines",
+      "flightCodes": ["DAL", "DL"],
+      "source": "seed/airlines/dal-a320.profile.json",
+      "confidence": "estimated",
+      "note": "Designators from general knowledge, as in the roster profile. Regional partners fly under the same code; their aircraft types are on the skip list."
+    }
+  ]
+}

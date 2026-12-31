@@ -42,8 +42,8 @@ Keep these current.
 - `pnpm test:e2e`: build the app and run Playwright against a new Postgres database, dropped at the end. Needs `pnpm --filter @crosswind/web exec playwright install chromium` once.
 - `pnpm db:generate --name <name>`: write a migration from `packages/db/src/schema.ts`.
 - `pnpm db:migrate`: apply migrations to `DATABASE_URL`. Refuses a database that is not local unless given `--remote`.
-- `pnpm db:seed`: arrives with the reference tables in slice 2.
-- `pnpm airline <command>` (arrives in slice 2): the admin tool. Commands: `import`, `bases`, `apply`, `preview`, `check`, `publish`, `unpublish`. It defaults to the local database, has a dry-run mode, and needs an explicit flag and a typed confirmation for production. There is no admin role or admin screen in the app.
+- `pnpm db:seed`: write the curated families, aircraft types and airlines from `seed/`. Repeatable.
+- `pnpm airline <command>`: the admin tool. Working now: `fetch` (needs `AERODATABOX_API_KEY`; saves to `data/`), `import` and `bases`. Still to come: `apply`, `preview`, `check`, `publish`, `unpublish`. All commands: `fetch`, `import`, `bases`, `apply`, `preview`, `check`, `publish`, `unpublish`. It defaults to the local database, has a dry-run mode, and needs an explicit flag and a typed confirmation for production. There is no admin role or admin screen in the app.
 
 ## Rules that are not negotiable
 
@@ -57,6 +57,7 @@ Keep these current.
 8. **One date and time library.** All times are stored in UTC with the airport's time zone alongside. Never do time-zone arithmetic by hand.
 9. **Tests never connect to Neon.** Unit and integration tests use PGlite. End-to-end tests use a throwaway Postgres database.
 10. **Standby outcomes stay hidden.** They are decided at generation, stored server-side, and never sent to the client before the user reaches that day.
+11. **Fetched schedule data is never committed.** The repository is public. Fetched files go in `data/`, which git ignores. Tests use made-up flights.
 
 ## Needs a human
 

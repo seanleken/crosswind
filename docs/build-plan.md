@@ -21,10 +21,10 @@ These were proposed in conversation but not all explicitly agreed. Each one chan
 | A3 | Standby is revealed when the user reaches that day. | Agreed |
 | A4 | Four roster types: fixed pattern, variable short haul, seniority trip lines, long-haul rotations. Standby is a shared ingredient. | Agreed |
 | A5 | Launch airlines, one per type: Delta, Ryanair, KLM, Emirates, built in that order. | Agreed |
-| A6 | Schedule data comes from VASchedules airline packs, subject to checking its free sample. Fallbacks in order: AeroDataBox, the US government on-time dataset (Delta only), the FlightAware personal key. | Agreed |
+| A6 | Schedule data comes from the AeroDataBox API, subject to a free-tier test of its fields and coverage. Fallbacks in order: the US government on-time dataset (Delta only), the FlightAware personal key. VASchedules was dropped: its sign-up requires a virtual airline. | Agreed |
 | A7 | Stack as listed below. | Drizzle and Neon agreed; rest proposed |
 | A8 | Each airline and family pairing is assigned one roster type plus parameters in a seed file, with a source and a confidence level (evidenced, estimated, assumed). | Agreed in principle |
-| A9 | This is a personal portfolio app with open sign-up. VASchedules publishes no terms for this use, so asking them is an open item. | Agreed |
+| A9 | This is a personal portfolio app with open sign-up. The AeroDataBox plan in use (Starter, $19 a month, 40,000 units) limits cached data to 7 days; plans from Growth ($99 a month) allow longer. The owner has accepted that for a personal project. | Agreed |
 | A10 | A roster covers a generic 28-day block, not a named calendar month. | Agreed |
 | A11 | Each roster stands alone. Nothing carries over from a previous roster. | Agreed |
 | A12 | Calendar export, route map and weather are in the first release. Airport exclusions and share links are later. | Agreed |
@@ -131,19 +131,36 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 **User can:** open the generator page, choose Delta, see only the aircraft families Delta flies, choose one, and see only the bases that have departures for that family.
 
-**Includes:** reference tables (airport, aircraft type, aircraft family, airline, base, schedule dataset, scheduled leg); seed files for families, the airline and its bases; an offline import script with one adapter per data source, starting with the VASchedules file format; a derived route view.
+**Includes:** reference tables (airport, aircraft type, aircraft family, airline, base, schedule dataset, scheduled leg); seed files for families, the airline and its bases; an offline import script with one adapter per data source, starting with AeroDataBox; a fetch script that pulls a chosen complete past week (Monday to Sunday) of departures and arrivals for each of the airline's hub and base airports and saves it as a file for the import; the US rule set's limits as a seed file, since publishing needs a rule set (the checker that applies them is slice 3); a derived route view.
 
-**Before starting:** download the VASchedules free sample and confirm it has flight number, local and UTC times, days of week and aircraft type. If it does not, switch this slice to the first fallback in A6.
+**Tested on 31 December 2026:** three AeroDataBox requests (Atlanta and Budapest 12 days ahead, Budapest one day back). Times matched Flightradar24 exactly. For future dates the aircraft model is generic and wrong at variant level (a Wizz A321neo came back as "Airbus A320") and there is no registration. For a past date the same flight came back as "Airbus A321 NEO" with the correct registration. So the timetable is built from past dates.
+
+**First week to fetch:** Monday 7 to Sunday 13 December 2026, which avoids both Thanksgiving and Christmas. One request for 7 December proves the history is available before the full fetch.
+
+**Cost:** 2 units per airport request, so 28 units per airport for a week. Delta's 8 A320 base airports need 112 requests, 224 units.
+
+**Request settings:** `direction=Both`, `withLeg=true`, `withCodeshared=false`, `withCargo=false`, `withPrivate=false`, `withCancelled=true`, in windows of at most 12 hours.
 
 **Acceptance criteria**
 
 - [ ] Airports are imported with ICAO and IATA codes, coordinates and time zone; every airport referenced by a leg has a time zone.
 - [ ] Each scheduled leg has: airline, flight number, origin, destination, local departure and arrival times, days-of-week mask, validity dates, aircraft type, block minutes, dataset and source.
 - [ ] The import reads source files through an adapter, so adding a second source does not change the tables or the generator.
-- [ ] Days of operation come from the source's timetable. If a fallback source supplies individual flights instead, the import builds the weekly pattern from at least a full week of them.
+- [ ] The fetch covers seven consecutive past days of both departures and arrivals at every hub and base airport, and the import builds each leg's days of operation from them.
+- [ ] The import uses scheduled times only, never revised or actual times, and keeps cancelled flights, since they are part of the timetable.
+- [ ] A flight is dropped if its codeshare status is `IsCodeshared`; `Unknown` and `IsOperator` are kept. (Most Delta flights came back as `Unknown`.)
+- [ ] A flight missing an airport code or a scheduled time at either end is dropped and counted in the report.
+- [ ] Flight numbers are stored without the space the source includes ("DL 1699" becomes "DL1699"), and the hub's own airport, which the source omits, is filled in.
+- [ ] A model-name table maps the source's text ("Airbus A321 NEO", "Boeing 737-800") to ICAO type codes. A name that is generic ("Boeing 737", "Boeing 757") maps to a family with no specific type.
+- [ ] Each leg stores the aircraft type seen most often across the week, plus the registration per day where the source gives one.
+- [ ] A leg whose aircraft data was schedule-only (quality `Basic`, no registration) is marked as family-level, and the UI shows the family, not a specific type.
+- [ ] The import report states which week was fetched and warns if it includes a public-holiday period.
+- [ ] Every outbound leg from a base has at least one return leg to that base in the data; the import report lists any outstation with no way back.
+- [ ] The fetch script reports how many API units it used, and refuses to run past a unit budget set in its configuration.
 - [ ] Ten imported flights, chosen at random, match a live flight tracker for route, departure time and aircraft family.
 - [ ] Cargo flights and codeshare duplicates are excluded.
-- [ ] Every aircraft type on an imported leg maps to a family, or the import reports it as unmapped and stops.
+- [ ] Every aircraft type on an imported leg maps to a family or is on a curated skip list (types Crosswind does not offer, such as the 717, CRJ and Embraer jets). Anything else is reported as unmapped and stops the import. The report counts skipped flights by type.
+- [ ] Fetched files are never committed: they are saved to a git-ignored folder, and tests use made-up flights.
 - [ ] The import is repeatable: running it twice leaves the same rows, and it never changes curated tables (bases, families, roster profiles).
 - [ ] The picker shows the number of weekly departures for the chosen airline, family and base, and hides combinations with none.
 - [ ] A data page lists each dataset with its source, licence and import date.
@@ -154,7 +171,7 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 - [ ] `airline publish <code>` and `airline unpublish <code>` switch an airline between draft and live. Publish refuses if the airline has no bases, no profile or no rule set.
 - [ ] Every command defaults to the local database. Running against production needs an explicit flag and a typed confirmation, and every write command has a dry-run mode.
 
-**Risks:** the VASchedules file format and price list were not seen during research, and its data is reportedly the source behind an add-on whose users complain of outdated routes. The spot-check criterion above is there for that reason.
+**Risks:** real aircraft detail depends on the source having live coverage at that airport; where it does not, legs fall back to family level. A past week reflects what was scheduled that week, so a holiday week gives an unusual timetable. The provider's pricing page gives at least 180 days of history on every plan; the first request confirms it. The response describes only the far end of each flight, so a hub's own details come from its appearances in other airports' data; if any are missing, a public-domain airport list is the fallback. Regional partner flights appear under the mainline airline's code. Pulling by hub and base airport captures every flight that touches one, in both directions. It misses only flights between two airports that are neither, which are rare for the launch airlines and not needed to build a roster.
 
 ---
 
@@ -164,7 +181,7 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 **User can:** press Generate and see one trip of 1 to 4 days from their base: each day's legs in time order, report and release times, overnight stops, and totals.
 
-**Includes:** the duty-rule engine with the US rule set as data; a trip builder; a trip view.
+**Includes:** the duty-rule engine, reading the US rule set seeded in slice 2; a trip builder; a trip view.
 
 **Acceptance criteria**
 
@@ -205,7 +222,7 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 **Profile:** the Delta A320 profile is written (`dal-a320.profile.json`). Line values, the line window, reserve days off and the short-call window come from the pilots' union handbooks and contract documents. Trip lengths, legs per day and regular-line days off come from forum posts. Standby share, call-out probability and the seniority effects are design choices marked "assumed".
 
-**Risks:** Delta's pilot agreement became amendable on 31 December 2026, so the contract figures may change. The A320 base list is from 2018 and must be checked against the schedule data.
+**Risks:** Delta's pilot agreement became amendable on 31 December 2026, so the contract figures may change. The A320 base list comes from the union's May 2026 report and should still be checked against the schedule data.
 
 ---
 
@@ -381,11 +398,9 @@ An airline that fits an existing roster type and rule set needs no code. A new r
 
 | Item | Why it matters | Who |
 |---|---|---|
-| Check the VASchedules free sample and price list | Slice 2 depends on its format | You, before slice 2 |
 | Buy a domain | Resend needs one to send to addresses other than your own (to be confirmed at sign-up) | You, before slice 1 ships |
 | Find the current UAE duty rules | Slice 10 uses a stand-in until then | Research |
 | Confirm A1 and the proposed parts of the stack | Each changes several slices | You |
-| Ask VASchedules whether its data may be used in an app with open sign-up | It publishes no terms for this | You, before sign-up opens |
 
 ## Kept for a later phase
 

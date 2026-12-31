@@ -1,0 +1,107 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname } from "node:path";
+import { parseArgs } from "node:util";
+import { rankBases, saveDataset } from "@crosswind/db";
+import { withDb } from "@crosswind/db/connect";
+import { fetchFileSchema } from "./airline/aerodatabox.ts";
+import { fetchWeek } from "./airline/fetch.ts";
+import { prepareImport } from "./airline/import.ts";
+import { readAirline, readFamilies, readHolidays, readModels, readProfileAirports } from "./airline/seed-files.ts";
+import { targetDatabase } from "./target-database.ts";
+
+const USAGE = `Usage:
+  pnpm airline fetch <code> --week <monday> (--profile <file> | --airports KATL,KDTW) [--max-requests n] [--dry-run]
+  pnpm airline import <code> <file> [--dry-run] [--production]
+  pnpm airline bases <code> [--production]`;
+
+const { values, positionals } = parseArgs({
+  allowPositionals: true,
+  options: {
+    week: { type: "string" },
+    profile: { type: "string" },
+    airports: { type: "string" },
+    "max-requests": { type: "string" },
+    "dry-run": { type: "boolean", default: false },
+    production: { type: "boolean", default: false },
+  },
+});
+const [command, code, path] = positionals;
+
+async function fetchCommand(icao: string): Promise<void> {
+  const airline = readAirline(icao);
+  const airports = values.airports?.split(",") ?? (values.profile ? readProfileAirports(values.profile) : []);
+  if (!values.week || airports.length === 0) throw new Error(USAGE);
+  const maxRequests = values["max-requests"] === undefined ? undefined : Number(values["max-requests"]);
+  if (maxRequests !== undefined && !(Number.isInteger(maxRequests) && maxRequests > 0)) throw new Error(USAGE);
+
+  const requests = Math.min(airports.length * 14, maxRequests ?? Infinity);
+  if (values["dry-run"]) {
+    console.info(`Dry run: up to ${String(requests)} requests for ${airports.join(", ")}.`);
+    return;
+  }
+  const apiKey = process.env.AERODATABOX_API_KEY;
+  if (!apiKey) throw new Error("AERODATABOX_API_KEY is not set. Add it to .env.");
+
+  const target = `data/${airline.icao}/${values.week}.json`;
+  const previous = existsSync(target)
+    ? fetchFileSchema.parse(JSON.parse(readFileSync(target, "utf8")))
+    : undefined;
+  const result = await fetchWeek({
+    airlineIcao: airline.icao,
+    weekStart: values.week,
+    airports,
+    apiKey,
+    previous,
+    maxRequests,
+    onProgress: (w, done, total) => {
+      console.info(`${String(done)}/${String(total)}  ${w.airport} ${w.from}`);
+    },
+  });
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, JSON.stringify(result.file));
+  console.info(`Used ${String(result.unitsUsed)} API units. ${String(result.remaining)} requests left. Saved ${target}.`);
+  if (result.error) throw result.error;
+}
+
+async function importCommand(icao: string, file: string): Promise<void> {
+  const prepared = prepareImport(JSON.parse(readFileSync(file, "utf8")), {
+    airline: readAirline(icao),
+    families: readFamilies(),
+    models: readModels(),
+    holidays: readHolidays(),
+  });
+  console.info(prepared.report);
+  if (prepared.problems.length > 0) {
+    throw new Error(`Nothing was imported.\n${prepared.problems.map((p) => `- ${p}`).join("\n")}`);
+  }
+  const summary = `${String(prepared.dataset.legs.length)} legs`;
+  if (values["dry-run"]) {
+    console.info(`Dry run: would import ${summary}.`);
+    return;
+  }
+  const url = await targetDatabase(values.production, `Import ${summary} for ${icao}`);
+  await withDb(url, (db) => saveDataset(db, prepared.dataset));
+  console.info(`Imported ${summary}.`);
+}
+
+async function basesCommand(icao: string): Promise<void> {
+  const url = await targetDatabase(values.production, `Read bases for ${icao}`);
+  const rows = await withDb(url, (db) => rankBases(db, icao));
+  if (rows.length === 0) throw new Error(`No imported schedule for ${icao}.`);
+  for (const family of new Set(rows.map((r) => r.familyId))) {
+    console.info(`\n${family}`);
+    for (const row of rows.filter((r) => r.familyId === family).slice(0, 15)) {
+      console.info(`  ${row.iata}  ${String(row.weeklyDepartures).padStart(5)} a week`);
+    }
+  }
+}
+
+try {
+  if (command === "fetch" && code) await fetchCommand(code);
+  else if (command === "import" && code && path) await importCommand(code, path);
+  else if (command === "bases" && code) await basesCommand(code);
+  else throw new Error(USAGE);
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exitCode = 1;
+}
