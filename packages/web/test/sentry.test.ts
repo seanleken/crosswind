@@ -31,9 +31,11 @@ it("leaves passwords, reset links, cookies, addresses and database values out of
     Sentry.captureException(new Error("Not sent to me@example.com", { cause: query }));
   });
   await Sentry.flush(2000);
-  // Only the request part: stack traces quote this file's own source.
+  // On a build server Sentry also sends a session, which is not a report. Stack traces are left out
+  // here because they quote this file's own source.
   type Event = { request?: object; breadcrumbs?: object[]; exception?: { values: { value: string }[] } };
-  const [report] = sent.map((s) => (JSON.parse(s) as [unknown, [unknown, Event][]])[1][0]?.[1]);
+  const items = sent.flatMap((s) => (JSON.parse(s) as [unknown, [{ type: string }, Event][]])[1]);
+  const report = items.find(([header]) => header.type === "event")?.[1];
   expect(report?.breadcrumbs ?? []).toEqual([]);
   expect(report?.exception?.values.map((e) => e.value).sort()).toEqual([
     'Failed query: select "id" from "session" where "token" = $1\nparams: [removed]',

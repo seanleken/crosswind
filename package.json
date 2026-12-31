@@ -10,7 +10,7 @@
     "dev": "node --env-file-if-exists=.env scripts/dev.ts",
     "check": "pnpm run --no-bail \"/^check:/\"",
     "check:types": "tsc && pnpm -r --parallel --no-bail typecheck",
-    "check:lint": "eslint . --max-warnings 0",
+    "check:lint": "pnpm --filter @crosswind/web exec next typegen && eslint . --max-warnings 0",
     "check:test": "vitest run",
     "test:e2e": "node scripts/e2e.ts",
     "db:generate": "pnpm --filter @crosswind/db generate",
