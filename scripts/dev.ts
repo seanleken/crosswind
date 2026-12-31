@@ -16,4 +16,9 @@ if (existing.rowCount === 0) {
 }
 await applyMigrations(connectionString);
 
-process.exitCode = await run("pnpm", ["--filter", "@crosswind/web", "dev"]);
+process.exitCode = await run("pnpm", ["--filter", "@crosswind/web", "dev"], {
+  // Only good for this machine. Emails are printed here unless a Resend key is set.
+  BETTER_AUTH_SECRET: "for-local-development-only-not-a-secret",
+  BETTER_AUTH_URL: "http://localhost:3000",
+  ...process.env,
+});

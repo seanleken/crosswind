@@ -7,12 +7,16 @@
     "node": "24.x"
   },
   "dependencies": {
+    "@better-auth/drizzle-adapter": "1.7.32",
     "@crosswind/db": "workspace:*",
     "@crosswind/domain": "workspace:*",
     "@sentry/nextjs": "11.30.0",
+    "better-auth": "1.7.32",
+    "drizzle-orm": "0.45.4",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "resend": "6.51.2",
     "zod": "4.6.7"
   },
   "devDependencies": {

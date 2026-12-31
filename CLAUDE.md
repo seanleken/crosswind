@@ -39,7 +39,7 @@ docs/             Build plan, design system, research.
 Keep these current.
 
 - `pnpm check`: typecheck, lint, unit and integration tests, run side by side. Must pass before any slice is called done.
-- `pnpm dev`: create the local Postgres.app database if missing, migrate it and run the app. Copy `.env.example` to `.env` first. Refuses a database that is not local.
+- `pnpm dev`: create the local Postgres.app database if missing, migrate it and run the app. Emails, with their codes and links, are printed to the terminal. Copy `.env.example` to `.env` first. Refuses a database that is not local.
 - `pnpm test:e2e`: build the app and run Playwright against a new Postgres database, dropped at the end. Needs `pnpm --filter @crosswind/web exec playwright install chromium` once.
 - `pnpm db:generate --name <name>`: write a migration from `packages/db/src/schema.ts`.
 - `pnpm db:migrate`: apply migrations to `DATABASE_URL`. Refuses a database that is not local unless given `--remote`.

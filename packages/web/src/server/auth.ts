@@ -1,0 +1,41 @@
+import { getSessionCookie } from "better-auth/cookies";
+import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { cache } from "react";
+import { createEmailSender } from "@/email/create-sender";
+import { createAuth } from "./auth-config";
+import { getDb } from "./db";
+import { readAuthEnv } from "./env";
+
+let auth: ReturnType<typeof createAuth> | undefined;
+
+/** Made when first needed, so pages that need no account work without the account settings. */
+export function getAuth() {
+  if (!auth) {
+    const env = readAuthEnv();
+    auth = createAuth({
+      db: getDb(),
+      email: createEmailSender(env),
+      secret: env.BETTER_AUTH_SECRET,
+      baseURL: env.BETTER_AUTH_URL,
+      runInBackground: (work) => {
+        after(work);
+      },
+    });
+  }
+  return auth;
+}
+
+/** Who is signed in, read from the database once per request. */
+export const getSession = cache(async () => {
+  const requestHeaders = await headers();
+  // Visitors without a cookie cost no query.
+  if (!getSessionCookie(requestHeaders)) return null;
+  return getAuth().api.getSession({ headers: requestHeaders });
+});
+
+/** For the sign-in and sign-up pages, which are no use to someone already signed in. */
+export async function redirectIfSignedIn() {
+  if (await getSession()) redirect("/generate");
+}
