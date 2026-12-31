@@ -7,6 +7,7 @@ import { authClient } from "@/auth-client";
 import { AccountForm, Field, FormLink, SubmitButton } from "./form";
 import { FAILED, TOO_MANY, useSubmit } from "./use-submit";
 
+const EXPIRED = "This sign-in has expired. Go back and sign in again.";
 const USED_UP = "That code no longer works. Send a new one.";
 
 export function CodeForm() {
@@ -14,7 +15,7 @@ export function CodeForm() {
   const [attempts, setAttempts] = useState(CODE_ATTEMPTS);
   const [resent, setResent] = useState(false);
 
-  const { error, setError, pending, onSubmit } = useSubmit(async (value) => {
+  const { error, pending, run, onSubmit } = useSubmit(async (value) => {
     setResent(false);
     const { error } = await authClient.twoFactor.verifyOtp({
       code: value("code").trim(),
@@ -31,16 +32,22 @@ export function CodeForm() {
       setAttempts(left);
       return left ? `That code is not right. ${String(left)} ${left === 1 ? "attempt" : "attempts"} left.` : USED_UP;
     }
-    if (error.status === 401) return "This sign-in has expired. Go back and sign in again.";
+    if (error.status === 401) return EXPIRED;
     return error.status < 500 ? USED_UP : FAILED;
   });
 
-  const resend = async () => {
-    const { error } = await authClient.twoFactor.sendOtp();
-    setResent(!error);
-    if (!error) setAttempts(CODE_ATTEMPTS);
-    setError(error ? (error.status === 429 ? TOO_MANY : "This sign-in has expired. Go back and sign in again.") : undefined);
-  };
+  const resend = () =>
+    run(async () => {
+      setResent(false);
+      const { error } = await authClient.twoFactor.sendOtp();
+      if (error) {
+        if (error.status === 429) return TOO_MANY;
+        return error.status < 500 ? EXPIRED : FAILED;
+      }
+      setResent(true);
+      setAttempts(CODE_ATTEMPTS);
+      return undefined;
+    });
 
   return (
     <AccountForm
@@ -68,8 +75,9 @@ export function CodeForm() {
       <div className="flex flex-wrap justify-between gap-x-space-4">
         <button
           type="button"
+          disabled={pending}
           onClick={() => void resend()}
-          className="text-body min-h-11 cursor-pointer text-ink-muted hover:text-ink"
+          className="text-body min-h-11 cursor-pointer text-ink-muted hover:text-ink disabled:cursor-default disabled:opacity-60"
         >
           Send a new code
         </button>

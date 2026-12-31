@@ -2,7 +2,7 @@ import * as Sentry from "@sentry/nextjs";
 import { expect, it } from "vitest";
 import { privacy } from "../src/sentry-options";
 
-it("leaves passwords, reset links, cookies and addresses out of error reports", async () => {
+it("leaves passwords, reset links, cookies, addresses and database values out of error reports", async () => {
   const sent: string[] = [];
   Sentry.init({
     dsn: "https://key@example.invalid/1",
@@ -26,12 +26,20 @@ it("leaves passwords, reset links, cookies and addresses out of error reports", 
         headers: { cookie: "session=hidden-cookie", "x-forwarded-for": "192.0.2.77" },
       },
     });
-    Sentry.captureException(new Error("Deliberate"));
+    Sentry.addBreadcrumb({ category: "navigation", data: { to: "/reset-password?token=hidden-link" } });
+    const query = new Error('Failed query: select "id" from "session" where "token" = $1\nparams: hidden-token,me@example.com');
+    Sentry.captureException(new Error("Not sent to me@example.com", { cause: query }));
   });
   await Sentry.flush(2000);
   // Only the request part: stack traces quote this file's own source.
-  const [report] = sent.map((s) => (JSON.parse(s) as [unknown, [unknown, { request?: object }][]])[1][0]?.[1].request);
-  expect(report).toEqual({
+  type Event = { request?: object; breadcrumbs?: object[]; exception?: { values: { value: string }[] } };
+  const [report] = sent.map((s) => (JSON.parse(s) as [unknown, [unknown, Event][]])[1][0]?.[1]);
+  expect(report?.breadcrumbs ?? []).toEqual([]);
+  expect(report?.exception?.values.map((e) => e.value).sort()).toEqual([
+    'Failed query: select "id" from "session" where "token" = $1\nparams: [removed]',
+    "Not sent to [email]",
+  ]);
+  expect(report?.request).toEqual({
     method: "POST",
     query_string: "token=[Filtered]&seed=7",
     url: "https://example.com/reset-password?token=[Filtered]&seed=7",

@@ -44,7 +44,7 @@ Keep these current.
 - `pnpm db:generate --name <name>`: write a migration from `packages/db/src/schema.ts`.
 - `pnpm db:migrate`: apply migrations to `DATABASE_URL`. Refuses a database that is not local unless given `--remote`.
 - `pnpm db:seed`: write the curated families, aircraft types, airlines and rule sets from `seed/`. Repeatable.
-- `pnpm airline <command>`: the admin tool. Working now: `fetch` (needs `AERODATABOX_API_KEY`; saves to `data/`), `import`, `bases`, `apply`, `preview` (prints a roster), `check` (500 rosters through the rule checker; `publish` runs it too), `publish`, `unpublish`. It defaults to the local database, has a dry-run mode, and needs an explicit flag and a typed confirmation for production. There is no admin role or admin screen in the app.
+- `pnpm airline <command>`: the admin tool. Working now: `fetch` (needs `AERODATABOX_API_KEY`; saves to `data/`), `import`, `bases`, `apply`, `preview` (prints a roster), `check` (500 rosters through the rule checker; `publish` runs it too), `publish`, `unpublish`. For a live airline, `import` and `apply` run the roster check first and change nothing if it fails. It defaults to the local database, has a dry-run mode, and needs an explicit flag and a typed confirmation for production. There is no admin role or admin screen in the app.
 
 ## Rules that are not negotiable
 

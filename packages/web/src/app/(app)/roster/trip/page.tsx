@@ -66,23 +66,25 @@ export default async function TripPage({ searchParams }: PageProps<"/roster/trip
             </section>
           );
         }
-        const duty = trip.duties[day.duty];
-        const dutySummary = summary.duties[day.duty];
         // The day a late duty is released is already on that duty's card.
-        if (day.kind === "release" || !duty || !dutySummary) return null;
-        const next = trip.duties[day.duty + 1];
-        const nextWeekday = summary.duties[day.duty + 1]?.weekday;
-        return (
-          <DutyCard
-            key={id}
-            id={id}
-            duty={duty}
-            summary={dutySummary}
-            heading={heading}
-            next={next && nextWeekday ? { report: next.report, weekday: nextWeekday } : undefined}
-            familyName={choice.family.toUpperCase()}
-          />
-        );
+        if (day.kind === "release") return null;
+        return day.duties.map((index, i) => {
+          const duty = trip.duties[index];
+          const dutySummary = summary.duties[index];
+          if (!duty || !dutySummary) return null;
+          return (
+            <DutyCard
+              key={index}
+              // Links to the day lead to its first duty.
+              id={i === 0 ? id : undefined}
+              duty={duty}
+              summary={dutySummary}
+              heading={day.duties.length > 1 ? `${heading} · Duty ${String(i + 1)}` : heading}
+              next={trip.duties[index + 1]}
+              familyName={choice.family.toUpperCase()}
+            />
+          );
+        });
       })}
 
       <RosterSource data={data} />

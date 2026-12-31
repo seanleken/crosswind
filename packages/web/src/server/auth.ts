@@ -1,3 +1,4 @@
+import * as Sentry from "@sentry/nextjs";
 import { getSessionCookie } from "better-auth/cookies";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -22,6 +23,11 @@ export function getAuth() {
       runInBackground: (work) => {
         after(work);
       },
+      reportError: (error) => {
+        Sentry.captureException(error);
+        // The server may be paused as soon as the response is sent.
+        after(() => Sentry.flush(2_000));
+      },
     });
   }
   return auth;
@@ -32,7 +38,8 @@ export const getSession = cache(async () => {
   const requestHeaders = await headers();
   // Visitors without a cookie cost no query.
   if (!getSessionCookie(requestHeaders)) return null;
-  return getAuth().api.getSession({ headers: requestHeaders });
+  // A page cannot send a cookie, so it must not extend the session: `KeepSignedIn` does that.
+  return getAuth().api.getSession({ headers: requestHeaders, query: { disableRefresh: true } });
 });
 
 /** For the sign-in and sign-up pages, which are no use to someone already signed in. */

@@ -50,6 +50,26 @@ describe("schedule import", () => {
     expect(prepare([...out, ...sunday]).dataset.legs.map((l) => l.daysOfWeek)).toEqual([0b0000111, 0b1000000]);
   });
 
+  it("ignores last Sunday's flight when this week's was seen, and flights due before the week", () => {
+    const red = (day: string, next: string, departs: string): FlightInput => ({ number: "EX 9", from: "BBBB", to: "AAAA", departs: `${day} ${departs}`, arrives: `${next} 07:00`, ...A320 });
+    const both = [red("2026-10-04", "2026-10-05", "23:00"), red("2026-10-11", "2026-10-12", "22:50")];
+    expect(prepare(both).dataset.legs.map((l) => [l.departureLocal, l.daysOfWeek])).toEqual([["22:50", 64]]);
+
+    // On Monday's board because it ran late, though it was due on Sunday.
+    const file = fetchFile(["AAAA", "BBBB"], [...out, ...daily([5], { number: "EX 200", from: "BBBB", to: "AAAA", ...A320 }, "12:00", "20:00")]);
+    const late = JSON.parse(JSON.stringify(file).replaceAll(/"EX 200"(.*?)2026-10-05 12:00(.*?)2026-10-05 20:00/g, '"EX 200"$12026-10-04 12:00$22026-10-04 20:00')) as unknown;
+    const { dataset, report } = prepareImport(late, seeds);
+    expect(dataset.legs.map((l) => l.flightNumber)).toEqual(["EX100"]);
+    expect(report).toContain("1  due before the week");
+  });
+
+  it("keeps one of two listings for the same day, at the week's usual times", () => {
+    const twice = daily([6], { number: "EX 100", from: "AAAA", to: "BBBB", ...A320 }, "07:56", "11:00");
+    const { dataset, report } = prepare([...twice, ...out]);
+    expect(dataset.legs.map((l) => [l.departureLocal, l.daysOfWeek])).toEqual([["08:00", 0b0000111]]);
+    expect(report).toContain("1  repeats another flight that weekday");
+  });
+
   it("takes the most common type, and shows only a family for timetable-only aircraft", () => {
     const [a, b, c] = out;
     if (!a || !b || !c) throw new Error("fixture");

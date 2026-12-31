@@ -1,7 +1,7 @@
 import { createTestDb, eq, getTableColumns, sql, type TestDb } from "@crosswind/db/testing";
 import * as schema from "@crosswind/db/schema";
 import { getAuthTables } from "better-auth/db";
-import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { FakeEmailSender } from "../src/email/sender";
 import { createAuth } from "../src/server/auth-config";
 
@@ -11,6 +11,7 @@ const origin = "http://localhost:3000";
 let testDb: TestDb;
 let email: FakeEmailSender;
 let auth: ReturnType<typeof createAuth>;
+const reported: unknown[] = [];
 let people = 0;
 let addresses = 0;
 
@@ -23,11 +24,13 @@ beforeAll(async () => {
     secret: "a-secret-used-only-in-these-tests",
     baseURL: origin,
     runInBackground: () => undefined,
+    reportError: (error) => reported.push(error),
   });
 });
 afterAll(() => testDb.close());
 beforeEach(() => {
   email.sent.length = 0;
+  reported.length = 0;
 });
 
 /** A browser: keeps cookies. By default each request comes from a new address, so only account limits apply. */
@@ -150,6 +153,65 @@ it("refuses a taken username, a bad email and a short password", async () => {
   expect((await attempt({ password: "elevenchars" })).body).toMatchObject({ code: "PASSWORD_TOO_SHORT" });
 });
 
+it("takes only a valid username as the name, and never puts it in an email", async () => {
+  const send = (body: object) => new Browser().request("/sign-up/email", { password: PASSWORD, ...body });
+  const spam = "you won: http://evil.example";
+  expect((await send({ email: "target@example.com", name: spam })).status).toBe(400);
+  expect((await send({ email: "target@example.com", name: spam, username: spam })).status).toBe(400);
+  expect(email.sent).toEqual([]);
+
+  const sent = { email: "target@example.com", name: spam, image: spam, username: "Evil.example" };
+  expect((await send(sent)).status).toBe(200);
+  const [stored] = await testDb.db.select().from(schema.user).where(eq(schema.user.email, "target@example.com"));
+  expect(stored).toMatchObject({ name: "Evil.example", username: "evil.example", image: null });
+  await new Browser().request("/request-password-reset", { email: "target@example.com" });
+  await send(sent);
+  await send({ ...sent, username: "another" });
+  expect(email.sent).toHaveLength(3);
+  expect(JSON.stringify(email.sent)).not.toMatch(/evil/i);
+});
+
+it("reports an email that could not be sent and an unexpected error, but not a refusal", async () => {
+  const { username, address } = await verified();
+  await new Browser().signIn(username, "not the right password");
+  expect(reported).toEqual([]);
+
+  const failing = createAuth({
+    db: testDb.db,
+    email: { send: () => Promise.reject(new Error("no email today")) },
+    secret: "a-secret-used-only-in-these-tests",
+    baseURL: origin,
+    runInBackground: (work) => void work.catch(() => undefined),
+    reportError: (error) => reported.push(error),
+  });
+  const ask = (target: typeof auth, path: string, body: object) =>
+    target.handler(
+      new Request(`${origin}/api/auth${path}`, {
+        method: "POST",
+        headers: { origin, "content-type": "application/json", "x-forwarded-for": "10.9.9.9" },
+        body: JSON.stringify(body),
+      }),
+    );
+  expect((await ask(failing, "/request-password-reset", { email: address })).status).toBe(200);
+  await expect.poll(() => reported).toEqual([new Error("no email today")]);
+
+  const log = vi.spyOn(console, "error").mockImplementation(() => undefined);
+  const broken = await createTestDb();
+  await broken.db.execute(sql`drop table "user" cascade`);
+  const down = createAuth({
+    db: broken.db,
+    email,
+    secret: "a-secret-used-only-in-these-tests",
+    baseURL: origin,
+    runInBackground: () => undefined,
+    reportError: (error) => reported.push(error),
+  });
+  expect((await ask(down, "/sign-in/username", { username, password: PASSWORD })).status).toBe(500);
+  expect(reported.length).toBeGreaterThan(1);
+  log.mockRestore();
+  await broken.close();
+});
+
 it("answers a sign-up with a known email like any other, and tells its owner", async () => {
   const { address, response } = await signUp();
   const again = await new Browser().request("/sign-up/email", {
@@ -234,6 +296,67 @@ it("skips the code on a trusted device for 30 days, and nowhere else", async () 
   expect((await browser.signIn(username)).body).toMatchObject({ twoFactorRedirect: true });
 });
 
+it("never extends the 30 days, however often the device signs in", async () => {
+  const { username, address } = await withCodes();
+  const browser = await atCodeStep(username);
+  await browser.request("/two-factor/verify-otp", { code: codeTo(address), trustDevice: true });
+  const [user] = await testDb.db.select().from(schema.user).where(eq(schema.user.username, username));
+  const records = eq(schema.verification.value, user?.id ?? "");
+  await testDb.db.update(schema.verification).set({ expiresAt: sql`now() + interval '1 day'` }).where(records);
+  const ends = async () => (await testDb.db.select().from(schema.verification).where(records)).map((r) => r.expiresAt);
+  const before = await ends();
+  expect(before).toHaveLength(1);
+  for (let i = 0; i < 2; i++) {
+    expect((await browser.signIn(username)).body).not.toHaveProperty("twoFactorRedirect");
+    expect(await ends()).toEqual(before);
+  }
+  await testDb.db.update(schema.verification).set({ expiresAt: sql`now() - interval '1 second'` }).where(records);
+  expect((await browser.signIn(username)).body).toMatchObject({ twoFactorRedirect: true });
+  // The next code still gets its full time.
+  expect((await browser.request("/two-factor/send-otp", {})).status).toBe(200);
+  expect((await browser.request("/two-factor/verify-otp", { code: codeTo(address) })).status).toBe(200);
+});
+
+it("ends older reset links and trusted devices when a password is reset", async () => {
+  const { username, address } = await withCodes();
+  const trusted = await atCodeStep(username);
+  await trusted.request("/two-factor/verify-otp", { code: codeTo(address), trustDevice: true });
+  const halfway = await atCodeStep(username);
+  const code = codeTo(address);
+
+  const visitor = new Browser();
+  const askForLink = async () => {
+    await visitor.request("/request-password-reset", { email: address });
+    return tokenTo(address);
+  };
+  const older = await askForLink();
+  const token = await askForLink();
+  const newPassword = "another long password";
+  expect((await visitor.request("/reset-password", { token, newPassword })).status).toBe(200);
+  expect((await visitor.request("/reset-password", { token: older, newPassword: PASSWORD })).status).toBe(400);
+  expect((await trusted.signIn(username, newPassword)).body).toMatchObject({ twoFactorRedirect: true });
+  expect((await halfway.request("/two-factor/verify-otp", { code })).status).not.toBe(200);
+});
+
+it("renews a session from the browser, and leaves it alone when a page reads it", async () => {
+  const { username, browser } = await verified();
+  await browser.signIn(username);
+  const [user] = await testDb.db.select().from(schema.user).where(eq(schema.user.username, username));
+  const mine = eq(schema.session.userId, user?.id ?? "");
+  await testDb.db.update(schema.session).set({ expiresAt: sql`now() + interval '3 days'` }).where(mine);
+  const daysLeft = async () => {
+    const [row] = await testDb.db.select().from(schema.session).where(mine);
+    return ((row?.expiresAt.getTime() ?? 0) - Date.now()) / 86_400_000;
+  };
+  const cookie = [...browser.cookies].map(([k, v]) => `${k}=${v}`).join("; ");
+  const headers = new Headers({ cookie });
+  expect(await auth.api.getSession({ headers, query: { disableRefresh: true } })).not.toBeNull();
+  expect(await daysLeft()).toBeLessThan(3.1);
+  const response = await auth.handler(new Request(`${origin}/api/auth/get-session`, { headers }));
+  expect(response.headers.getSetCookie().join()).toMatch(/session_token=.*Max-Age=604800/i);
+  expect(await daysLeft()).toBeGreaterThan(6.9);
+});
+
 it("resets a password once, signs out every session and does not sign in", async () => {
   const { username, address, browser } = await verified();
   await browser.signIn(username);
@@ -260,14 +383,14 @@ it("refuses an expired reset link", async () => {
   expect((await visitor.request("/reset-password", { token, newPassword: "another long password" })).status).toBe(400);
 });
 
-it("limits sign-in per account across addresses and names, whether or not the account exists", async () => {
+it("limits sign-in per name across addresses, and does not show who the name belongs to", async () => {
   const { username, address } = await verified();
   for (let i = 0; i < 10; i++) {
-    const response = i % 2
-      ? await new Browser().signIn(username, "not the right password")
-      : await new Browser().request("/sign-in/email", { email: address, password: "not the right password" });
-    expect(response.status).toBe(401);
+    expect((await new Browser().signIn(username, "not the right password")).status).toBe(401);
   }
+  const byEmail = (email: string) =>
+    new Browser().request("/sign-in/email", { email, password: "not the right password" });
+  expect(await byEmail(address)).toEqual(await byEmail("ghost@example.com"));
   const limited = await new Browser().signIn(username);
   expect(limited.status).toBe(429);
   for (let i = 0; i < 10; i++) await new Browser().signIn("ghost", "not the right password");
@@ -275,6 +398,38 @@ it("limits sign-in per account across addresses and names, whether or not the ac
 
   await testDb.db.update(schema.accountLimit).set({ expiresAt: sql`now() - interval '1 second'` });
   expect((await new Browser().signIn(username)).status).toBe(200);
+});
+
+it("forgets wrong passwords after a reset or a correct sign-in", async () => {
+  const { username, address, browser } = await verified();
+  const guess = async (times: number) => {
+    for (let i = 0; i < times; i++) await new Browser().signIn(username, "not the right password");
+  };
+  await guess(9);
+  expect((await browser.signIn(username)).status).toBe(200);
+  await guess(10);
+  expect((await new Browser().signIn(username)).status).toBe(429);
+  await browser.request("/request-password-reset", { email: address });
+  const newPassword = "another long password";
+  await browser.request("/reset-password", { token: tokenTo(address), newPassword });
+  expect((await new Browser().signIn(username, newPassword)).status).toBe(200);
+});
+
+it("limits password guesses in Settings, whatever other sign-in is under way", async () => {
+  const { username, browser } = await withCodes();
+  const other = await withCodes();
+  const elsewhere = await atCodeStep(other.username);
+  elsewhere.cookies.forEach((value, name) => {
+    if (name.includes("two_factor")) browser.cookies.set(name, value);
+  });
+  expect([...browser.cookies.keys()].join()).toContain("two_factor");
+  // Turning codes on used one of the ten.
+  for (let i = 0; i < 9; i++) {
+    expect((await browser.request("/two-factor/disable", { password: "not the right password" })).status).toBe(400);
+  }
+  expect((await browser.request("/two-factor/disable", { password: PASSWORD })).status).toBe(429);
+  expect((await browser.request("/two-factor/enable", { password: PASSWORD, method: "otp" })).status).toBe(429);
+  expect((await new Browser().signIn(username)).body).toMatchObject({ twoFactorRedirect: true });
 });
 
 it("limits codes and emails per account", async () => {

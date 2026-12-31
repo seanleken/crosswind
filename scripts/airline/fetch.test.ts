@@ -49,6 +49,23 @@ describe("schedule fetch", () => {
     expect(resumed.file.responses).toHaveLength(14);
   });
 
+  it("forgets a code the source refused, and keeps the airports it paid for", async () => {
+    const only = (...known: string[]): typeof fetch => (input) =>
+      Promise.resolve(
+        known.some((a) => (input as string).includes(`/${a}/`)) ? Response.json({}) : new Response("no", { status: 404 }),
+      );
+    const failed = await fetchWeek(options({ airports: ["AAAA", "XXXX"], request: only("AAAA", "BBBB") }));
+    expect(failed.error?.message).toMatch(/XXXX/);
+    const fixed = await fetchWeek(options({ airports: ["BBBB"], request: only("BBBB"), previous: failed.file }));
+    expect(fixed).toMatchObject({ unitsUsed: 28, remaining: 0, file: { airports: ["AAAA", "BBBB"] } });
+  });
+
+  it("refuses a malformed code before sending anything", async () => {
+    const { calls, request } = fakeApi();
+    await expect(fetchWeek(options({ request, airports: ["AAAA", "ATL"] }))).rejects.toThrow(/ICAO airport codes: ATL/);
+    expect(calls).toHaveLength(0);
+  });
+
   it("stops at the request limit", async () => {
     const { calls, request } = fakeApi();
     expect((await fetchWeek(options({ request, maxRequests: 1 }))).remaining).toBe(13);

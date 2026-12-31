@@ -48,12 +48,16 @@ export async function fetchWeek(options: FetchOptions): Promise<FetchResult> {
   if (previous && (previous.airlineIcao !== airlineIcao || previous.weekStart !== weekStart)) {
     throw new Error("The existing file is for another airline or week.");
   }
+  // Checked here because a wrong code costs a request and stops the run.
+  const malformed = airports.filter((a) => !/^[A-Z]{4}$/.test(a));
+  if (malformed.length > 0) throw new Error(`Not ICAO airport codes: ${malformed.join(", ")}.`);
   const responses = [...(previous?.responses ?? [])];
   const file: FetchFile = {
     source: SOURCE,
     airlineIcao,
     weekStart,
-    airports: [...new Set([...(previous?.airports ?? []), ...airports])],
+    // An airport from an earlier run stays only if it has answered, so a mistyped code does not.
+    airports: [...new Set([...responses.map((r) => r.airport), ...airports])],
     responses,
   };
   const have = new Set(responses.map(windowKey));

@@ -62,6 +62,7 @@ export default async function RosterPage({ searchParams }: PageProps<"/roster">)
         days={summary.days}
         roster={roster}
         trips={summary.trips}
+        base={data.base}
         tripHref={(trip, day) =>
           `/roster/trip?${query}&trip=${String(trip + 1)}${day === undefined ? "" : `#day-${String(day)}`}`
         }

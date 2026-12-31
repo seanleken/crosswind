@@ -16,9 +16,10 @@ export function SignInForm({ notice }: { notice: string | undefined }) {
       : await authClient.signIn.username({ username: name, password });
     if (error) {
       if (error.status === 429) return TOO_MANY;
-      if (error.status === 403) return "Confirm your email first. We just sent you a new link.";
-      // Every other refusal reads the same, so it does not show which accounts exist.
-      return error.status < 500 ? "That username and password don't match." : FAILED;
+      if (error.code === "EMAIL_NOT_VERIFIED") return "Confirm your email first. We just sent you a new link.";
+      // Every other refusal reads the same, so it does not show which accounts exist. A 403 is not about
+      // the account: the page came from an address the server does not know.
+      return error.status < 500 && error.status !== 403 ? "That username and password don't match." : FAILED;
     }
     if ("twoFactorRedirect" in data) {
       const sent = await authClient.twoFactor.sendOtp();

@@ -5,7 +5,7 @@ import { applyProfile, loadGeneratorData, publishProblems, rankBases, saveDatase
 import { withDb } from "@crosswind/db/connect";
 import { generateRoster, SENIORITIES } from "@crosswind/domain";
 import { fetchFileSchema } from "./airline/aerodatabox.ts";
-import { checkAirline } from "./airline/check.ts";
+import { changeAirline, checkAirline, checkFailure } from "./airline/check.ts";
 import { fetchWeek } from "./airline/fetch.ts";
 import { prepareImport } from "./airline/import.ts";
 import { printRoster } from "./airline/preview.ts";
@@ -93,7 +93,7 @@ async function importCommand(icao: string, file: string): Promise<void> {
     return;
   }
   const url = await targetDatabase(values.production, `Import ${summary} for ${icao}`);
-  await withDb(url, (db) => saveDataset(db, prepared.dataset));
+  await withDb(url, (db) => changeAirline(db, icao, (tx) => saveDataset(tx, prepared.dataset)));
   console.info(`Imported ${summary}.`);
 }
 
@@ -118,7 +118,7 @@ async function applyCommand(file: string): Promise<void> {
     return;
   }
   const url = await targetDatabase(values.production, `Apply ${summary}`);
-  await withDb(url, (db) => applyProfile(db, input));
+  await withDb(url, (db) => changeAirline(db, input.airlineIcao, (tx) => applyProfile(tx, input)));
   console.info(`Applied ${summary}.`);
 }
 
@@ -143,12 +143,6 @@ async function checkCommand(icao: string): Promise<void> {
   const { rosters, problems } = await withDb(url, (db) => checkAirline(db, icao));
   if (problems.length > 0) throw new Error(checkFailure(icao, problems));
   console.info(`${String(rosters)} rosters for ${icao}, no rule violations.`);
-}
-
-function checkFailure(icao: string, problems: string[]): string {
-  const shown = problems.slice(0, 20).map((p) => `- ${p}`);
-  if (problems.length > shown.length) shown.push(`- and ${String(problems.length - shown.length)} more`);
-  return `${icao} failed its roster check.\n${shown.join("\n")}`;
 }
 
 async function statusCommand(icao: string, status: "draft" | "live"): Promise<void> {

@@ -57,16 +57,26 @@ test("sign up, verify, sign in, turn on codes, sign in with a code, reset the pa
   await page.getByRole("link", { name: "Go to sign in" }).click();
   await signIn(page, username, PASSWORD);
   await expect(page.getByText("Confirm your email first.")).toBeVisible();
+  await page.route("**/api/auth/sign-in/**", (route) => route.fulfill({ status: 403, json: { code: "INVALID_ORIGIN" } }));
+  await signIn(page, username, PASSWORD);
+  await expect(page.getByText("Something went wrong. Try again.")).toBeVisible();
+  await page.unroute("**/api/auth/sign-in/**");
   await page.goto(linkIn(await emailTo(address, "Confirm your email")));
   await expect(page.getByText("Your email is confirmed.")).toBeVisible();
+  const renewed = page.waitForResponse("**/api/auth/get-session");
   await signIn(page, address, PASSWORD);
   await expect(heading).toHaveText("New roster");
+  expect((await renewed).status()).toBe(200);
 
   await page.getByRole("link", { name: "Settings" }).click();
   await page.getByLabel("Your password").fill(PASSWORD);
   await page.getByRole("button", { name: "Turn on emailed codes" }).click();
   await expect(page.getByRole("heading", { name: "Emailed codes are on" })).toBeVisible();
   await noOverflow(page);
+  await page.route("**/api/auth/sign-out", (route) => route.abort());
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByText("You are still signed in. Try again.")).toBeVisible();
+  await page.unroute("**/api/auth/sign-out");
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/sign-in$/);
 
@@ -80,6 +90,10 @@ test("sign up, verify, sign in, turn on codes, sign in with a code, reset the pa
   await page.getByLabel("Code").fill(code === "000000" ? "111111" : "000000");
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(page.getByText("That code is not right. 2 attempts left.")).toBeVisible();
+  await page.route("**/api/auth/two-factor/send-otp", (route) => route.abort());
+  await page.getByRole("button", { name: "Send a new code" }).click();
+  await expect(page.getByText("Something went wrong. Try again.")).toBeVisible();
+  await page.unroute("**/api/auth/two-factor/send-otp");
   await page.getByLabel("Code").fill(code);
   await page.getByRole("button", { name: "Verify" }).click();
   await expect(heading).toHaveText("New roster");

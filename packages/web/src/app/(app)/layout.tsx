@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { KeepSignedIn } from "@/components/account/keep-signed-in";
 import { SignOutButton } from "@/components/account/sign-out-button";
 import { Nav } from "@/components/nav";
 import { getSession } from "@/server/auth";
@@ -16,6 +17,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
         <div className="flex flex-wrap items-center md:mt-auto md:flex-col md:items-start">
           {session ? (
             <>
+              <KeepSignedIn />
               <span className="text-data-sm max-w-full truncate px-space-3 text-ink-muted">{session.user.name}</span>
               <SignOutButton />
             </>

@@ -12,7 +12,7 @@ import * as schema from "@crosswind/db/schema";
 import { createTestDb, type TestDb } from "@crosswind/db/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { generateRoster } from "@crosswind/domain";
-import { checkAirline } from "./check.ts";
+import { changeAirline, checkAirline } from "./check.ts";
 import { printRoster } from "./preview.ts";
 import { fetchFile, network, profile, seedMadeUpAirline, seedMadeUpReference, seeds } from "./fixtures.ts";
 import { prepareImport } from "./import.ts";
@@ -124,6 +124,38 @@ describe("publishing", () => {
 
     await applyProfile(db, { ...profile, bases: profile.bases.slice(0, 1) });
     expect(await checkAirline(db, "EXA", 30)).toEqual({ rosters: 30, problems: [] });
+  });
+
+  it("names a base airport with no departures, or with another airport's IATA code", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    const file = delta();
+    const value = [{ code: "ALB", name: "Alpha", airports: [{ iata: "AAA", icao: "AAAA" }, { iata: "XXX", icao: "BBBB" }] }];
+    file.bases = { value, confidence: "assumed", source: null, note: "x" };
+    await applyProfile(db, { ...profile, profile: file, bases: [{ code: "ALB", name: "Alpha", airports: ["AAAA", "BBBB", "YYYY"] }] });
+    expect((await checkAirline(db, "EXA", 3)).problems).toEqual([
+      "BBBB is BBB in the schedule but XXX in the profile",
+      "a320 ALB: no departures from YYYY",
+    ]);
+  });
+
+  it("changes a live airline only if it still passes the roster check", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    const good = { ...profile, bases: profile.bases.slice(0, 1) };
+    await changeAirline(db, "EXA", (tx) => applyProfile(tx, good), 3);
+    const before = await listPickerOptions(db);
+    expect(before.map((o) => o.baseCode)).toEqual(["ALB"]);
+
+    const { dataset } = prepareImport(fetchFile(["AAAA", "BBBB"], network), seeds);
+    const oneWay = { ...dataset, legs: dataset.legs.slice(0, 1) };
+    await expect(changeAirline(db, "EXA", (tx) => saveDataset(tx, oneWay), 3)).rejects.toThrow(/live, so nothing was changed/);
+    await expect(changeAirline(db, "EXA", (tx) => applyProfile(tx, profile), 3)).rejects.toThrow(/ZZZ: no departures/);
+    expect(await listPickerOptions(db)).toEqual(before);
+
+    await setAirlineStatus(db, "EXA", "draft");
+    await changeAirline(db, "EXA", (tx) => saveDataset(tx, oneWay), 3);
+    expect((await listDatasets(db)).map((d) => d.legs)).toEqual([1]);
   });
 
   it("prints a roster as text, one line for each day", async () => {

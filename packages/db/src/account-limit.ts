@@ -1,4 +1,4 @@
-import { lt, sql } from "drizzle-orm";
+import { inArray, lt, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
 import { accountLimit } from "./schema.ts";
 
@@ -24,4 +24,9 @@ export async function countAttempt(db: Database, key: string, windowSeconds: num
   // A new window is a good moment to clear out old ones.
   if (row.count === 1) await db.delete(accountLimit).where(lt(accountLimit.expiresAt, sql`now()`));
   return row.count;
+}
+
+/** Forgets the attempts made under these keys. */
+export async function clearAttempts(db: Database, keys: string[]): Promise<void> {
+  await db.delete(accountLimit).where(inArray(accountLimit.key, keys));
 }

@@ -1,6 +1,6 @@
-import { formatDuration, formatZulu, type Roster, type RosterDay, type TripSummary } from "@crosswind/domain";
+import { formatDuration, formatLocal, formatZulu, type Base, type Duty, type Roster, type RosterDay, type TripSummary } from "@crosswind/domain";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { Fragment, type CSSProperties } from "react";
 import { dayLabel, plural } from "@/components/labels";
 
 type TripDay = Exclude<RosterDay, { kind: "off" }>;
@@ -25,7 +25,19 @@ function Legend() {
   );
 }
 
-function DayDetail({ day, roster }: { day: TripDay; roster: Roster }) {
+/** UTC, then the time at base, which is what the day in the grid goes by. */
+function Time({ instant, base }: { instant: string; base: Base }) {
+  return (
+    <span className="text-data-sm flex flex-col whitespace-nowrap">
+      {formatZulu(instant)}
+      <span className="text-ink-muted">{formatLocal(instant, base.timeZone, base.code)}</span>
+    </span>
+  );
+}
+
+const airportsOf = (duty: Duty) => [duty.legs[0]?.origin.iata, ...duty.legs.map((l) => l.destination.iata)];
+
+function DayDetail({ day, roster, base }: { day: TripDay; roster: Roster; base: Base }) {
   if (day.kind === "layover") {
     return (
       <>
@@ -35,18 +47,27 @@ function DayDetail({ day, roster }: { day: TripDay; roster: Roster }) {
       </>
     );
   }
-  const duty = roster.trips[day.trip]?.duties[day.duty];
-  if (!duty) return null;
-  const airports = [duty.legs[0]?.origin.iata, ...duty.legs.map((l) => l.destination.iata)];
-  return (
-    <>
-      <span className="text-data-code text-duty-flight">FLT</span>
-      <span className="text-data-sm">{formatZulu(day.kind === "flying" ? duty.report : duty.release)}</span>
-      <span className="text-data-sm text-ink-muted">
-        {day.kind === "flying" ? airports.join(" ") : `Release ${airports.at(-1) ?? ""}`}
-      </span>
-    </>
-  );
+  const code = <span className="text-data-code text-duty-flight">FLT</span>;
+  const all = roster.trips[day.trip]?.duties ?? [];
+  if (day.kind === "release") {
+    const duty = all[day.duty];
+    return duty ? (
+      <>
+        {code}
+        <Time instant={duty.release} base={base} />
+        <span className="text-data-sm text-ink-muted">Release {airportsOf(duty).at(-1)}</span>
+      </>
+    ) : null;
+  }
+  return day.duties.flatMap((i) => all[i] ?? []).map((duty, i) => (
+    <Fragment key={duty.report}>
+      {/* A second duty lines up under the first, past the day's name. */}
+      {i > 0 && <span className="xl:hidden" />}
+      {code}
+      <Time instant={duty.report} base={base} />
+      <span className="text-data-sm text-ink-muted">{airportsOf(duty).join(" ")}</span>
+    </Fragment>
+  ));
 }
 
 interface NumberedDay {
@@ -74,6 +95,7 @@ interface MonthGridProps {
   days: RosterDay[];
   roster: Roster;
   trips: TripSummary[];
+  base: Base;
   /** `trip` counts from 0, `day` is a day of the trip from 1. */
   tripHref: TripHref;
 }
@@ -82,7 +104,7 @@ interface MonthGridProps {
  * Four weeks, each trip drawn as one block. Seven days across on a wide screen. On a narrow one a
  * trip takes the full width with its days stacked.
  */
-export function MonthGrid({ days, roster, trips, tripHref }: MonthGridProps) {
+export function MonthGrid({ days, roster, trips, base, tripHref }: MonthGridProps) {
   const numbered = days.map((day, i): NumberedDay => ({ day, number: i + 1 }));
   return (
     <>
@@ -145,10 +167,10 @@ export function MonthGrid({ days, roster, trips, tripHref }: MonthGridProps) {
                           <li key={number} data-day={number} className="flex flex-col">
                             <Link
                               href={tripHref(trip, day.kind === "release" ? summary?.duties[day.duty]?.day : day.tripDay)}
-                              className="grid grow grid-cols-[4rem_3.5rem_4rem_1fr] items-baseline gap-space-2 p-space-4 hover:bg-surface-raised xl:flex xl:min-h-[112px] xl:flex-col xl:items-stretch"
+                              className="grid grow grid-cols-[3.5rem_3rem_4.5rem_1fr] items-baseline gap-space-2 p-space-4 hover:bg-surface-raised xl:flex xl:min-h-[112px] xl:flex-col xl:items-stretch"
                             >
                               <span className="text-data-sm text-ink-muted uppercase">{dayLabel(day.weekday, number)}</span>
-                              <DayDetail day={day} roster={roster} />
+                              <DayDetail day={day} roster={roster} base={base} />
                             </Link>
                           </li>
                         ),

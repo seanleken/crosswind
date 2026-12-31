@@ -80,7 +80,7 @@ describe("roster summary", () => {
   it("marks all 28 days and adds up the totals", () => {
     const summary = summariseRoster(roster(legal), hub, targets);
     expect(summary.days).toHaveLength(28);
-    expect(summary.days[0]).toEqual({ date: "2026-12-07", weekday: 1, kind: "flying", trip: 0, tripDay: 1, duty: 0 });
+    expect(summary.days[0]).toEqual({ date: "2026-12-07", weekday: 1, kind: "flying", trip: 0, tripDay: 1, duties: [0] });
     expect(summary.days[27]).toEqual({ date: "2027-01-03", weekday: 7, kind: "off" });
     expect(summary).toMatchObject({ blockMinutes: 4400, creditMinutes: 4400, dutyMinutes: 5720, legs: 22, daysOff: 17, nightsAway: 0, weekendDaysOff: 8, earlyReports: 0 });
   });

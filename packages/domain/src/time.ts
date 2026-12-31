@@ -27,6 +27,15 @@ export function formatLocal(instant: string, timeZone: string, iata: string): st
   return `${local.toFormat("HHmm")}L ${iata}`;
 }
 
+/** The day of the week somewhere, Monday being 1. */
+export function weekdayAt(instant: string, timeZone: string): number {
+  const local = parseUtc(instant).setZone(timeZone);
+  if (!local.isValid) {
+    throw new RangeError(`Not a valid IANA time zone: ${timeZone}`);
+  }
+  return local.weekday;
+}
+
 /** Whole minutes from one instant to a later one. */
 export function minutesBetween(from: string, to: string): number {
   return parseUtc(to).diff(parseUtc(from), "minutes").minutes;

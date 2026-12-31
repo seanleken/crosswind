@@ -1,4 +1,4 @@
-export { formatDuration, formatLocal, formatZulu, minutesBetween } from "./time.ts";
+export { formatDuration, formatLocal, formatZulu, minutesBetween, weekdayAt } from "./time.ts";
 export type { DutyPeriodBand, FlightTimeBand, RollingLimit, RuleSetLimits } from "./rule-set.ts";
 export { checkTrip, type CheckResult, type TripRule, type TripRules, type Violation } from "./check-trip.ts";
 export { checkRoster, type RosterCheckResult, type RosterRule, type RosterViolation } from "./check-roster.ts";

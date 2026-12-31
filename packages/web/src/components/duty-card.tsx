@@ -3,6 +3,8 @@ import {
   formatLocal,
   formatZulu,
   minutesBetween,
+  weekdayAt,
+  type Airport,
   type Duty,
   type DutySummary,
   type TripLeg,
@@ -26,14 +28,20 @@ function LegRow({ leg, familyName }: { leg: TripLeg; familyName: string }) {
   );
 }
 
+/** `Wed 0130Z (Tue 1730L LAX)`: the day can differ between the two. */
+function reportTime(report: string, at: Airport): string {
+  const day = (timeZone: string) => weekdayName(weekdayAt(report, timeZone));
+  return `${day("UTC")} ${formatZulu(report)} (${day(at.timeZone)} ${formatLocal(report, at.timeZone, at.iata)})`;
+}
+
 interface DutyCardProps {
-  id: string;
+  id?: string | undefined;
   duty: Duty;
   summary: DutySummary;
   /** Day of the roster and of the trip, such as "Tue 2 · Day 1". */
   heading: string;
-  /** The next duty of the trip, with the weekday it reports. Undefined after the last. */
-  next: { report: string; weekday: number } | undefined;
+  /** The next duty of the trip. Undefined after the last. */
+  next: Duty | undefined;
   /** Shown when the source does not say which aircraft in the family it is. */
   familyName: string;
 }
@@ -63,7 +71,7 @@ export function DutyCard({ id, duty, summary, heading, next, familyName }: DutyC
       </ul>
       <p className="text-data-sm text-ink-muted uppercase">
         {next && summary.restMinutes !== undefined
-          ? `Layover ${to.iata} ${formatDuration(summary.restMinutes)} · Next report ${weekdayName(next.weekday)} ${formatZulu(next.report)}`
+          ? `Layover ${to.iata} ${formatDuration(summary.restMinutes)} · Next report ${reportTime(next.report, to)}`
           : "Trip ends at base"}
       </p>
     </section>

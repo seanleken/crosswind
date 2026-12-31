@@ -1,8 +1,10 @@
-import { and, asc, desc, eq, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
+import { profileSchema } from "./profile-schema.ts";
 import {
   aircraftFamily,
   airline,
+  airport,
   base,
   rosterProfile,
   route,
@@ -58,6 +60,31 @@ export async function publishProblems(db: Database, airlineIcao: string): Promis
     ...(bases?.all ? [] : ["It has no bases."]),
     ...(datasets?.all ? [] : ["It has no imported schedule."]),
   ];
+}
+
+/** Base airports whose IATA and ICAO codes in the profile are not the same airport in the schedule. */
+export async function mislabelledAirports(db: Database, airlineIcao: string): Promise<string[]> {
+  const profiles = await db
+    .select({ profile: rosterProfile.profile })
+    .from(rosterProfile)
+    .where(eq(rosterProfile.airlineIcao, airlineIcao));
+  const listed = profiles.flatMap((p) => profileSchema.parse(p.profile).bases.value.flatMap((b) => b.airports));
+  if (listed.length === 0) return [];
+  const known = await db
+    .select({ icao: airport.icao, iata: airport.iata })
+    .from(airport)
+    .where(inArray(airport.icao, listed.map((a) => a.icao)));
+  const iataOf = new Map(known.map((a) => [a.icao, a.iata]));
+  const wrong = listed.flatMap(({ icao, iata }) => {
+    const actual = iataOf.get(icao);
+    return actual && actual !== iata ? [`${icao} is ${actual} in the schedule but ${iata} in the profile`] : [];
+  });
+  return [...new Set(wrong)];
+}
+
+export async function isLive(db: Database, airlineIcao: string): Promise<boolean> {
+  const [found] = await db.select({ status: airline.status }).from(airline).where(eq(airline.icao, airlineIcao));
+  return found?.status === "live";
 }
 
 /** Every family and base in an airline's profiles, live or not. */

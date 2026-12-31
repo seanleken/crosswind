@@ -53,7 +53,7 @@ export function buildTimetable(
   }
 
   const isPlausible = blockTimeCheck([...unique.values()]);
-  const groups = new Map<string, Sighting[]>();
+  const sightings: Sighting[] = [];
   for (const flight of unique.values()) {
     if (!flight.model) {
       tally(dropped, "no aircraft model");
@@ -74,18 +74,19 @@ export function buildTimetable(
       tally(dropped, "flight time does not fit the route");
       continue;
     }
-    const key = [
-      flight.flightNumber,
-      flight.originIcao,
-      flight.destinationIcao,
-      departure.toFormat("HH:mm"),
-      arrival.toFormat("HH:mm"),
-      dayOffset(departure, arrival),
-      arrival.diff(departure, "minutes").minutes,
-    ].join(" ");
-    const sighting = { flight, departure, arrival, match, model: flight.model };
-    groups.set(key, [...(groups.get(key) ?? []), sighting]);
+    // A late flight can still be on the board when the week begins, though it was due the day before.
+    if (departure.toISODate() < week.weekStart && arrival.toISODate() < week.weekStart) {
+      tally(dropped, "due before the week");
+      continue;
+    }
+    sightings.push({ flight, departure, arrival, match, model: flight.model });
   }
+
+  const kept = onePerWeekday(sightings, week);
+  if (kept.length < sightings.length) tally(dropped, "repeats another flight that weekday", sightings.length - kept.length);
+  const groups = groupBy(kept, (s) =>
+    [route(s.flight), times(s), dayOffset(s.departure, s.arrival), s.arrival.diff(s.departure, "minutes").minutes].join(" "),
+  );
 
   const legs: LegRow[] = [];
   for (const sightings of groups.values()) {
@@ -107,8 +108,6 @@ export function buildTimetable(
     const registrations: Record<string, string> = {};
     let daysOfWeek = 0;
     for (const { flight, departure } of sightings) {
-      // An overnight arrival on Monday left on the Sunday before the week. It stands in for this week's
-      // Sunday flight, whose arrival falls after the last request.
       daysOfWeek |= 1 << (departure.weekday - 1);
       if (flight.registration) registrations[departure.toISODate()] = flight.registration;
     }
@@ -131,6 +130,38 @@ export function buildTimetable(
   return { legs, skippedByModel, unmapped, dropped };
 }
 
+const route = (f: ObservedFlight) => [f.flightNumber, f.originIcao, f.destinationIcao].join(" ");
+const times = (s: Sighting) => `${s.departure.toFormat("HH:mm")} ${s.arrival.toFormat("HH:mm")}`;
+
+function groupBy<T>(items: T[], key: (item: T) => string): Map<string, T[]> {
+  const groups = new Map<string, T[]>();
+  for (const item of items) {
+    const group = groups.get(key(item));
+    if (group) group.push(item);
+    else groups.set(key(item), [item]);
+  }
+  return groups;
+}
+
+/**
+ * A flight number flies a route once a day, but the source can list it twice.
+ *
+ * An overnight arrival on Monday left on the Sunday before the week. It stands in for this week's Sunday
+ * flight, whose arrival falls after the last request, unless this week's was seen too. When one date has
+ * two sets of times, the set seen most often in the week is kept.
+ */
+function onePerWeekday(sightings: Sighting[], { weekStart, weekEnd }: SourceWeek): Sighting[] {
+  return [...groupBy(sightings, (s) => route(s.flight)).values()].flatMap((flown) => {
+    const usual = new Map([...groupBy(flown, times)].map(([key, group]) => [key, group.length]));
+    return [...groupBy(flown, (s) => String(s.departure.weekday)).values()].flatMap((sameDay) => {
+      const inWeek = sameDay.filter((s) => s.departure.toISODate() >= weekStart && s.departure.toISODate() <= weekEnd);
+      return (inWeek.length > 0 ? inWeek : sameDay)
+        .sort((a, b) => (usual.get(times(b)) ?? 0) - (usual.get(times(a)) ?? 0) || (times(a) < times(b) ? -1 : 1))
+        .slice(0, 1);
+    });
+  });
+}
+
 /** A route needs this many flights before its usual time is trusted. */
 const MIN_FLIGHTS = 5;
 /** How far a flight time may be from the route's median: this many minutes, or this share if longer. */
@@ -142,13 +173,13 @@ const TOLERANCE_SHARE = 0.1;
  * makes the flight look far too short. Such a flight stands out from the others on its route.
  */
 function blockTimeCheck(flights: ObservedFlight[]): (flight: ObservedFlight) => boolean {
-  const route = (f: ObservedFlight) => `${f.originIcao} ${f.destinationIcao}`;
+  const pair = (f: ObservedFlight) => `${f.originIcao} ${f.destinationIcao}`;
   const minutes = (f: ObservedFlight) => parse(f.arrival).diff(parse(f.departure), "minutes").minutes;
   const byRoute = new Map<string, number[]>();
   for (const flight of flights) {
-    const times = byRoute.get(route(flight)) ?? [];
+    const times = byRoute.get(pair(flight)) ?? [];
     times.push(minutes(flight));
-    byRoute.set(route(flight), times);
+    byRoute.set(pair(flight), times);
   }
   const usual = new Map<string, number>();
   for (const [key, times] of byRoute) {
@@ -156,7 +187,7 @@ function blockTimeCheck(flights: ObservedFlight[]): (flight: ObservedFlight) => 
     if (times.length >= MIN_FLIGHTS && median !== undefined) usual.set(key, median);
   }
   return (flight) => {
-    const median = usual.get(route(flight));
+    const median = usual.get(pair(flight));
     if (median === undefined) return true;
     return Math.abs(minutes(flight) - median) <= Math.max(TOLERANCE_MINUTES, median * TOLERANCE_SHARE);
   };
