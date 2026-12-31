@@ -1,18 +1,22 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { parseArgs } from "node:util";
-import { rankBases, saveDataset } from "@crosswind/db";
+import { applyProfile, publishProblems, rankBases, saveDataset, setAirlineStatus } from "@crosswind/db";
 import { withDb } from "@crosswind/db/connect";
 import { fetchFileSchema } from "./airline/aerodatabox.ts";
 import { fetchWeek } from "./airline/fetch.ts";
 import { prepareImport } from "./airline/import.ts";
+import { parseProfile } from "./airline/profile.ts";
 import { readAirline, readFamilies, readHolidays, readModels, readProfileAirports } from "./airline/seed-files.ts";
 import { targetDatabase } from "./target-database.ts";
 
 const USAGE = `Usage:
   pnpm airline fetch <code> --week <monday> (--profile <file> | --airports KATL,KDTW) [--max-requests n] [--dry-run]
   pnpm airline import <code> <file> [--dry-run] [--production]
-  pnpm airline bases <code> [--production]`;
+  pnpm airline bases <code> [--production]
+  pnpm airline apply <file> [--dry-run] [--production]
+  pnpm airline publish <code> [--dry-run] [--production]
+  pnpm airline unpublish <code> [--dry-run] [--production]`;
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -96,10 +100,40 @@ async function basesCommand(icao: string): Promise<void> {
   }
 }
 
+async function applyCommand(file: string): Promise<void> {
+  const input = parseProfile(JSON.parse(readFileSync(file, "utf8")));
+  readAirline(input.airlineIcao);
+  const summary = `${input.airlineIcao} ${input.familyId}, ${String(input.bases.length)} bases`;
+  if (values["dry-run"]) {
+    console.info(`Dry run: the profile is valid. Would apply ${summary}.`);
+    return;
+  }
+  const url = await targetDatabase(values.production, `Apply ${summary}`);
+  await withDb(url, (db) => applyProfile(db, input));
+  console.info(`Applied ${summary}.`);
+}
+
+async function statusCommand(icao: string, status: "draft" | "live"): Promise<void> {
+  const url = await targetDatabase(values.production, `Set ${icao} to ${status}`);
+  await withDb(url, async (db) => {
+    const problems = status === "live" ? await publishProblems(db, icao) : [];
+    if (problems.length > 0) throw new Error(`${icao} cannot be published.\n${problems.map((p) => `- ${p}`).join("\n")}`);
+    if (values["dry-run"]) {
+      console.info(`Dry run: would set ${icao} to ${status}.`);
+      return;
+    }
+    await setAirlineStatus(db, icao, status);
+    console.info(`${icao} is now ${status}.`);
+  });
+}
+
 try {
   if (command === "fetch" && code) await fetchCommand(code);
   else if (command === "import" && code && path) await importCommand(code, path);
   else if (command === "bases" && code) await basesCommand(code);
+  else if (command === "apply" && code) await applyCommand(code);
+  else if (command === "publish" && code) await statusCommand(code, "live");
+  else if (command === "unpublish" && code) await statusCommand(code, "draft");
   else throw new Error(USAGE);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

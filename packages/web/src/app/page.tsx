@@ -7,14 +7,17 @@ export default function HomePage() {
       <p className="text-body text-ink-muted">
         Realistic airline pilot rosters for flight simulator pilots.
       </p>
-      <p>
+      <div className="flex flex-wrap items-center gap-space-6">
         <Link
-          href="/health"
-          className="text-body-strong inline-flex min-h-11 items-center text-accent underline"
+          href="/generate"
+          className="text-body-strong inline-flex min-h-12 items-center rounded-md bg-accent px-space-6 text-on-accent"
         >
+          New roster
+        </Link>
+        <Link href="/health" className="text-body inline-flex min-h-11 items-center text-ink-muted underline">
           System health
         </Link>
-      </p>
+      </div>
     </main>
   );
 }

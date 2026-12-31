@@ -209,7 +209,7 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 - [ ] The roster covers 28 consecutive days starting on a Monday, each marked as a flying duty, a day off, or (from slice 7) standby.
 - [ ] Total credited hours fall inside the airline profile's range. Profiles hold per-month figures from the research, and the generator scales them to 28 days.
-- [ ] The roster respects the cumulative limits: 100 flight hours in any 672 hours, and 30 consecutive hours free of duty in any 168 hours.
+- [ ] The roster respects the cumulative limits: 100 flight hours in any 672 hours, 60 duty hours in any 168 hours and 190 in any 672 hours, and 30 consecutive hours free of duty in any 168 hours.
 - [ ] Days off meet the profile's monthly minimum.
 - [ ] Seniority changes the result in a measurable way: across 200 seeds, senior rosters have more weekend days off and fewer early reports than junior rosters.
 - [ ] The whole-roster checker reports zero violations across at least 500 seeded rosters covering every base and family combination.

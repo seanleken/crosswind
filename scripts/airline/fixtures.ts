@@ -1,5 +1,14 @@
+import {
+  applyProfile,
+  saveDataset,
+  seedReference,
+  setAirlineStatus,
+  type Database,
+  type ProfileInput,
+} from "@crosswind/db";
 import { planWindows, type FetchFile } from "./aerodatabox.ts";
-import type { ImportSeeds } from "./import.ts";
+import { prepareImport, type ImportSeeds } from "./import.ts";
+import { readRuleSets } from "./seed-files.ts";
 
 /* A made-up airline with made-up flights. Real fetched data is never committed. */
 
@@ -99,4 +108,38 @@ export function daily(days: number[], input: Omit<FlightInput, "departs" | "arri
     const date = `2026-10-${String(day).padStart(2, "0")}`;
     return { ...input, departs: `${date} ${departs}`, arrives: `${date} ${arrives}` };
   });
+}
+
+export const profile: ProfileInput = {
+  airlineIcao: "EXA",
+  familyId: "a320",
+  rosterType: "seniority-trip-lines",
+  ruleSetId: "faa-part-117",
+  bases: [
+    { code: "ALB", name: "Alpha and Bravo", airports: ["AAAA", "BBBB"] },
+    { code: "BBB", name: "Bravo", airports: ["BBBB"] },
+    { code: "ZZZ", name: "No flights", airports: ["ZZZZ"] },
+  ],
+  profile: {},
+};
+
+const everyDay = [5, 6, 7, 8, 9, 10, 11];
+const flown = { model: "Airbus A320", reg: "X-1" };
+export const network: FlightInput[] = [
+  ...daily(everyDay, { number: "EX 100", from: "AAAA", to: "BBBB", ...flown }, "08:00", "11:00"),
+  ...daily(everyDay, { number: "EX 101", from: "BBBB", to: "AAAA", ...flown }, "12:00", "20:00"),
+];
+
+export async function seedMadeUpReference(db: Database): Promise<void> {
+  const { icao, iata, name } = seeds.airline;
+  const ruleSets = readRuleSets().map(({ id, name: title, limits }) => ({ id, name: title, limits }));
+  await seedReference(db, { families: seeds.families, airlines: [{ icao, iata, name }], ruleSets });
+}
+
+/** A complete, live, made-up airline for the browser tests. */
+export async function seedMadeUpAirline(db: Database): Promise<void> {
+  await seedMadeUpReference(db);
+  await saveDataset(db, prepareImport(fetchFile(["AAAA", "BBBB"], network), seeds).dataset);
+  await applyProfile(db, profile);
+  await setAirlineStatus(db, "EXA", "live");
 }

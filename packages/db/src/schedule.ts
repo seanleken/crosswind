@@ -1,6 +1,6 @@
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, sql, type SQLWrapper } from "drizzle-orm";
 import type { Database } from "./client.ts";
-import { airline, airport, scheduleDataset, scheduledLeg } from "./schema.ts";
+import { airline, airport, route, scheduleDataset, scheduledLeg } from "./schema.ts";
 
 export type AirportRow = typeof airport.$inferInsert;
 export type LegRow = Omit<typeof scheduledLeg.$inferInsert, "datasetId">;
@@ -75,26 +75,50 @@ export interface BaseCandidate {
   weeklyDepartures: number;
 }
 
-/** Airports by weekly departures for each family, in the airline's most recent week. */
+/** The dataset an airline's rosters are built from: its most recent week. */
+export const latestDatasetId = (airlineIcao: SQLWrapper) => sql<number>`(
+  select ${scheduleDataset.id} from ${scheduleDataset}
+  where ${scheduleDataset.airlineIcao} = ${airlineIcao}
+  order by ${scheduleDataset.weekStart} desc, ${scheduleDataset.id} desc limit 1
+)`;
+
+/** Airports by weekly departures for each family. */
 export async function rankBases(db: Database, airlineIcao: string): Promise<BaseCandidate[]> {
-  const [latest] = await db
-    .select({ id: scheduleDataset.id })
-    .from(scheduleDataset)
-    .where(eq(scheduleDataset.airlineIcao, airlineIcao))
-    .orderBy(desc(scheduleDataset.weekStart), desc(scheduleDataset.id))
-    .limit(1);
-  if (!latest) return [];
-  const weeklyDepartures = sql<number>`sum(bit_count(${scheduledLeg.daysOfWeek}::int::bit(7)))::int`;
+  const weeklyDepartures = sql<number>`sum(${route.weeklyDepartures})::int`;
+  return db
+    .select({ familyId: route.familyId, iata: airport.iata, icao: airport.icao, weeklyDepartures })
+    .from(route)
+    .innerJoin(airport, eq(airport.icao, route.originIcao))
+    .where(eq(route.datasetId, latestDatasetId(sql`${airlineIcao}`)))
+    .groupBy(route.familyId, airport.iata, airport.icao)
+    .orderBy(route.familyId, desc(weeklyDepartures), airport.iata);
+}
+
+export interface DatasetSummary {
+  airline: string;
+  source: string;
+  licence: string;
+  weekStart: string;
+  weekEnd: string;
+  /** ISO date, UTC. */
+  importedOn: string;
+  legs: number;
+}
+
+export async function listDatasets(db: Database): Promise<DatasetSummary[]> {
   return db
     .select({
-      familyId: scheduledLeg.familyId,
-      iata: airport.iata,
-      icao: airport.icao,
-      weeklyDepartures,
+      airline: airline.name,
+      source: scheduleDataset.source,
+      licence: scheduleDataset.licence,
+      weekStart: scheduleDataset.weekStart,
+      weekEnd: scheduleDataset.weekEnd,
+      importedOn: sql<string>`to_char(${scheduleDataset.importedAt} at time zone 'utc', 'YYYY-MM-DD')`,
+      legs: sql<number>`count(${scheduledLeg.flightNumber})::int`,
     })
-    .from(scheduledLeg)
-    .innerJoin(airport, eq(airport.icao, scheduledLeg.originIcao))
-    .where(eq(scheduledLeg.datasetId, latest.id))
-    .groupBy(scheduledLeg.familyId, airport.iata, airport.icao)
-    .orderBy(scheduledLeg.familyId, desc(weeklyDepartures), airport.iata);
+    .from(scheduleDataset)
+    .innerJoin(airline, eq(airline.icao, scheduleDataset.airlineIcao))
+    .leftJoin(scheduledLeg, eq(scheduledLeg.datasetId, scheduleDataset.id))
+    .groupBy(scheduleDataset.id, airline.name)
+    .orderBy(airline.name, desc(scheduleDataset.weekStart));
 }

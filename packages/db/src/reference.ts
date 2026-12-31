@@ -1,10 +1,12 @@
+import type { RuleSetLimits } from "@crosswind/domain";
 import { sql } from "drizzle-orm";
 import type { Database } from "./client.ts";
-import { aircraftFamily, aircraftType, airline } from "./schema.ts";
+import { aircraftFamily, aircraftType, airline, ruleSet } from "./schema.ts";
 
 export interface ReferenceData {
   families: { id: string; name: string; types: string[] }[];
   airlines: { icao: string; iata: string; name: string }[];
+  ruleSets: { id: string; name: string; limits: RuleSetLimits }[];
 }
 
 /** Writes the curated reference tables. Repeatable, and leaves an airline's draft or live status alone. */
@@ -24,6 +26,13 @@ export async function seedReference(db: Database, data: ReferenceData): Promise<
       .onConflictDoUpdate({
         target: airline.icao,
         set: { iata: sql`excluded.iata`, name: sql`excluded.name` },
+      });
+    await tx
+      .insert(ruleSet)
+      .values(data.ruleSets)
+      .onConflictDoUpdate({
+        target: ruleSet.id,
+        set: { name: sql`excluded.name`, limits: sql`excluded.limits` },
       });
   });
 }

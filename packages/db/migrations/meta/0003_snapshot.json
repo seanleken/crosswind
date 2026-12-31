@@ -1,0 +1,712 @@
+{
+  "id": "e28f3aa0-492b-4fb1-9ba3-51cf987f4316",
+  "prevId": "b7da975c-e2e2-425d-a3ee-61581a06aaec",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.aircraft_family": {
+      "name": "aircraft_family",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.aircraft_type": {
+      "name": "aircraft_type",
+      "schema": "",
+      "columns": {
+        "icao": {
+          "name": "icao",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "aircraft_type_family_id_aircraft_family_id_fk": {
+          "name": "aircraft_type_family_id_aircraft_family_id_fk",
+          "tableFrom": "aircraft_type",
+          "tableTo": "aircraft_family",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.airline": {
+      "name": "airline",
+      "schema": "",
+      "columns": {
+        "icao": {
+          "name": "icao",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "iata": {
+          "name": "iata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "airline_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.airport": {
+      "name": "airport",
+      "schema": "",
+      "columns": {
+        "icao": {
+          "name": "icao",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "iata": {
+          "name": "iata",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "double precision",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "time_zone": {
+          "name": "time_zone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.app_metadata": {
+      "name": "app_metadata",
+      "schema": "",
+      "columns": {
+        "key": {
+          "name": "key",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.base": {
+      "name": "base",
+      "schema": "",
+      "columns": {
+        "airline_icao": {
+          "name": "airline_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "code": {
+          "name": "code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "airports": {
+          "name": "airports",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "base_airline_icao_family_id_roster_profile_airline_icao_family_id_fk": {
+          "name": "base_airline_icao_family_id_roster_profile_airline_icao_family_id_fk",
+          "tableFrom": "base",
+          "tableTo": "roster_profile",
+          "columnsFrom": [
+            "airline_icao",
+            "family_id"
+          ],
+          "columnsTo": [
+            "airline_icao",
+            "family_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "base_airline_icao_family_id_code_pk": {
+          "name": "base_airline_icao_family_id_code_pk",
+          "columns": [
+            "airline_icao",
+            "family_id",
+            "code"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.roster_profile": {
+      "name": "roster_profile",
+      "schema": "",
+      "columns": {
+        "airline_icao": {
+          "name": "airline_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "roster_type": {
+          "name": "roster_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "rule_set_id": {
+          "name": "rule_set_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "profile": {
+          "name": "profile",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "roster_profile_airline_icao_airline_icao_fk": {
+          "name": "roster_profile_airline_icao_airline_icao_fk",
+          "tableFrom": "roster_profile",
+          "tableTo": "airline",
+          "columnsFrom": [
+            "airline_icao"
+          ],
+          "columnsTo": [
+            "icao"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "roster_profile_family_id_aircraft_family_id_fk": {
+          "name": "roster_profile_family_id_aircraft_family_id_fk",
+          "tableFrom": "roster_profile",
+          "tableTo": "aircraft_family",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "roster_profile_rule_set_id_rule_set_id_fk": {
+          "name": "roster_profile_rule_set_id_rule_set_id_fk",
+          "tableFrom": "roster_profile",
+          "tableTo": "rule_set",
+          "columnsFrom": [
+            "rule_set_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "roster_profile_airline_icao_family_id_pk": {
+          "name": "roster_profile_airline_icao_family_id_pk",
+          "columns": [
+            "airline_icao",
+            "family_id"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.rule_set": {
+      "name": "rule_set",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "limits": {
+          "name": "limits",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.schedule_dataset": {
+      "name": "schedule_dataset",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "schedule_dataset_id_seq",
+            "schema": "public",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
+        "airline_icao": {
+          "name": "airline_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "source": {
+          "name": "source",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "licence": {
+          "name": "licence",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "week_start": {
+          "name": "week_start",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "week_end": {
+          "name": "week_end",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "imported_at": {
+          "name": "imported_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "schedule_dataset_airline_icao_airline_icao_fk": {
+          "name": "schedule_dataset_airline_icao_airline_icao_fk",
+          "tableFrom": "schedule_dataset",
+          "tableTo": "airline",
+          "columnsFrom": [
+            "airline_icao"
+          ],
+          "columnsTo": [
+            "icao"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "schedule_dataset_airline_icao_source_week_start_unique": {
+          "name": "schedule_dataset_airline_icao_source_week_start_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "airline_icao",
+            "source",
+            "week_start"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.scheduled_leg": {
+      "name": "scheduled_leg",
+      "schema": "",
+      "columns": {
+        "dataset_id": {
+          "name": "dataset_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "flight_number": {
+          "name": "flight_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin_icao": {
+          "name": "origin_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destination_icao": {
+          "name": "destination_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "departure_local": {
+          "name": "departure_local",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arrival_local": {
+          "name": "arrival_local",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "arrival_day_offset": {
+          "name": "arrival_day_offset",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "block_minutes": {
+          "name": "block_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "days_of_week": {
+          "name": "days_of_week",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valid_from": {
+          "name": "valid_from",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "valid_to": {
+          "name": "valid_to",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "aircraft_type_icao": {
+          "name": "aircraft_type_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "registrations": {
+          "name": "registrations",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "scheduled_leg_dataset_id_schedule_dataset_id_fk": {
+          "name": "scheduled_leg_dataset_id_schedule_dataset_id_fk",
+          "tableFrom": "scheduled_leg",
+          "tableTo": "schedule_dataset",
+          "columnsFrom": [
+            "dataset_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "scheduled_leg_origin_icao_airport_icao_fk": {
+          "name": "scheduled_leg_origin_icao_airport_icao_fk",
+          "tableFrom": "scheduled_leg",
+          "tableTo": "airport",
+          "columnsFrom": [
+            "origin_icao"
+          ],
+          "columnsTo": [
+            "icao"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "scheduled_leg_destination_icao_airport_icao_fk": {
+          "name": "scheduled_leg_destination_icao_airport_icao_fk",
+          "tableFrom": "scheduled_leg",
+          "tableTo": "airport",
+          "columnsFrom": [
+            "destination_icao"
+          ],
+          "columnsTo": [
+            "icao"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "scheduled_leg_family_id_aircraft_family_id_fk": {
+          "name": "scheduled_leg_family_id_aircraft_family_id_fk",
+          "tableFrom": "scheduled_leg",
+          "tableTo": "aircraft_family",
+          "columnsFrom": [
+            "family_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "scheduled_leg_aircraft_type_icao_aircraft_type_icao_fk": {
+          "name": "scheduled_leg_aircraft_type_icao_aircraft_type_icao_fk",
+          "tableFrom": "scheduled_leg",
+          "tableTo": "aircraft_type",
+          "columnsFrom": [
+            "aircraft_type_icao"
+          ],
+          "columnsTo": [
+            "icao"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "scheduled_leg_dataset_id_flight_number_origin_icao_destination_icao_departure_local_arrival_local_arrival_day_offset_block_minutes_pk": {
+          "name": "scheduled_leg_dataset_id_flight_number_origin_icao_destination_icao_departure_local_arrival_local_arrival_day_offset_block_minutes_pk",
+          "columns": [
+            "dataset_id",
+            "flight_number",
+            "origin_icao",
+            "destination_icao",
+            "departure_local",
+            "arrival_local",
+            "arrival_day_offset",
+            "block_minutes"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "days_of_week_range": {
+          "name": "days_of_week_range",
+          "value": "\"scheduled_leg\".\"days_of_week\" between 1 and 127"
+        },
+        "block_minutes_positive": {
+          "name": "block_minutes_positive",
+          "value": "\"scheduled_leg\".\"block_minutes\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.airline_status": {
+      "name": "airline_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "live"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {
+    "public.route": {
+      "columns": {
+        "dataset_id": {
+          "name": "dataset_id",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "airline_icao": {
+          "name": "airline_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "family_id": {
+          "name": "family_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "origin_icao": {
+          "name": "origin_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "destination_icao": {
+          "name": "destination_icao",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "definition": "select \"scheduled_leg\".\"dataset_id\", \"schedule_dataset\".\"airline_icao\", \"scheduled_leg\".\"family_id\", \"scheduled_leg\".\"origin_icao\", \"scheduled_leg\".\"destination_icao\", sum(bit_count(\"scheduled_leg\".\"days_of_week\"::int::bit(7)))::int as \"weekly_departures\" from \"scheduled_leg\" inner join \"schedule_dataset\" on \"schedule_dataset\".\"id\" = \"scheduled_leg\".\"dataset_id\" group by \"scheduled_leg\".\"dataset_id\", \"schedule_dataset\".\"airline_icao\", \"scheduled_leg\".\"family_id\", \"scheduled_leg\".\"origin_icao\", \"scheduled_leg\".\"destination_icao\"",
+      "name": "route",
+      "schema": "public",
+      "isExisting": false,
+      "materialized": false
+    }
+  },
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

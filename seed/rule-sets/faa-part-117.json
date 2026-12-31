@@ -1,0 +1,76 @@
+{
+  "$comment": "United States duty limits for passenger airline pilots, read from the official eCFR text current to 28 December 2026. All limits are in minutes. Times of day are minutes after local midnight.",
+  "id": "faa-part-117",
+  "name": "FAA Part 117",
+  "regulator": "Federal Aviation Administration",
+  "limits": {
+    "flightTime": [
+      { "from": 0, "to": 300, "maxMinutes": 480 },
+      { "from": 300, "to": 1200, "maxMinutes": 540 },
+      { "from": 1200, "to": 1440, "maxMinutes": 480 }
+    ],
+    "dutyPeriod": [
+      { "from": 0, "to": 240, "maxMinutesByLegs": [540, 540, 540, 540, 540, 540, 540] },
+      { "from": 240, "to": 300, "maxMinutesByLegs": [600, 600, 600, 600, 540, 540, 540] },
+      { "from": 300, "to": 360, "maxMinutesByLegs": [720, 720, 720, 720, 690, 660, 630] },
+      { "from": 360, "to": 420, "maxMinutesByLegs": [780, 780, 720, 720, 690, 660, 630] },
+      { "from": 420, "to": 720, "maxMinutesByLegs": [840, 840, 780, 780, 750, 720, 690] },
+      { "from": 720, "to": 780, "maxMinutesByLegs": [780, 780, 780, 780, 750, 720, 690] },
+      { "from": 780, "to": 1020, "maxMinutesByLegs": [720, 720, 720, 720, 690, 660, 630] },
+      { "from": 1020, "to": 1320, "maxMinutesByLegs": [720, 720, 660, 660, 600, 540, 540] },
+      { "from": 1320, "to": 1380, "maxMinutesByLegs": [660, 660, 600, 600, 540, 540, 540] },
+      { "from": 1380, "to": 1440, "maxMinutesByLegs": [600, 600, 600, 540, 540, 540, 540] }
+    ],
+    "cumulativeFlightTime": [
+      { "maxMinutes": 6000, "windowHours": 672 },
+      { "maxMinutes": 60000, "windowHours": 8760 }
+    ],
+    "cumulativeDutyPeriod": [
+      { "maxMinutes": 3600, "windowHours": 168 },
+      { "maxMinutes": 11400, "windowHours": 672 }
+    ],
+    "minRestMinutes": 600,
+    "weeklyRest": { "minMinutes": 1800, "windowHours": 168 }
+  },
+  "provenance": {
+    "flightTime": {
+      "source": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-117/section-117.11",
+      "confidence": "evidenced",
+      "note": "Table A: two-pilot crews, by report time."
+    },
+    "dutyPeriod": {
+      "source": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-117/section-117.13",
+      "confidence": "evidenced",
+      "note": "Table B: two-pilot crews, by scheduled start and number of flight segments."
+    },
+    "cumulativeFlightTime": {
+      "source": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-117/section-117.23",
+      "confidence": "evidenced",
+      "note": "100 hours in 672 hours, and 1,000 hours in 365 days. The second never binds on a 28-day roster."
+    },
+    "cumulativeDutyPeriod": {
+      "source": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-117/section-117.23",
+      "confidence": "evidenced",
+      "note": "60 duty hours in 168 hours, and 190 in 672 hours."
+    },
+    "minRestMinutes": {
+      "source": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-117/section-117.25",
+      "confidence": "evidenced",
+      "note": "10 hours, which must allow 8 hours of sleep."
+    },
+    "weeklyRest": {
+      "source": "https://www.ecfr.gov/current/title-14/chapter-I/subchapter-G/part-117/section-117.25",
+      "confidence": "evidenced",
+      "note": "30 hours free from all duty in the 168 hours before any duty."
+    }
+  },
+  "notModelled": [
+    "Table C and section 117.17: crews of three or four pilots.",
+    "Section 117.13(b): shorter duties for pilots not used to the local time.",
+    "Section 117.15: split duty.",
+    "Section 117.19: extensions for unforeseen events.",
+    "Section 117.21: reserve limits, needed in slice 7.",
+    "Section 117.25(d): 56 hours of rest after long trips across time zones.",
+    "Section 117.27: limits on consecutive night duties."
+  ]
+}

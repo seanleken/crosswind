@@ -1,8 +1,8 @@
-import { rankBases, saveDataset, seedReference } from "@crosswind/db";
+import { rankBases, saveDataset } from "@crosswind/db";
 import * as schema from "@crosswind/db/schema";
 import { createTestDb } from "@crosswind/db/testing";
 import { describe, expect, it } from "vitest";
-import { daily, fetchFile, seeds, type FlightInput } from "./fixtures.ts";
+import { daily, fetchFile, seedMadeUpReference, seeds, type FlightInput } from "./fixtures.ts";
 import { prepareImport } from "./import.ts";
 
 const A320 = { model: "Airbus A320", reg: "X-1" };
@@ -130,8 +130,7 @@ describe("storing an import", () => {
   it("leaves the same rows when run twice, and never changes curated tables", async () => {
     const { db, close } = await createTestDb();
     try {
-      const { icao, iata, name } = seeds.airline;
-      await seedReference(db, { families: seeds.families, airlines: [{ icao, iata, name }] });
+      await seedMadeUpReference(db);
       const curated = async () => [
         await db.select().from(schema.aircraftFamily),
         await db.select().from(schema.aircraftType),

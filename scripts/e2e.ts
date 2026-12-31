@@ -1,4 +1,6 @@
 import { applyMigrations } from "@crosswind/db/migrate";
+import { withDb } from "@crosswind/db/connect";
+import { seedMadeUpAirline } from "./airline/fixtures.ts";
 import { assertLocal, onServer } from "./local-database.ts";
 import { run } from "./run.ts";
 
@@ -10,6 +12,7 @@ await onServer(url, `create database "${name}"`);
 try {
   url.pathname = `/${name}`;
   await applyMigrations(url.href);
+  await withDb(url.href, seedMadeUpAirline);
   process.exitCode = await run(
     "pnpm",
     ["--filter", "@crosswind/web", "exec", "playwright", "test", ...process.argv.slice(2)],

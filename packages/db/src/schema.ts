@@ -1,12 +1,15 @@
-import { sql } from "drizzle-orm";
+import type { RuleSetLimits } from "@crosswind/domain";
+import { eq, sql } from "drizzle-orm";
 import {
   check,
   date,
   doublePrecision,
+  foreignKey,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  pgView,
   primaryKey,
   smallint,
   text,
@@ -42,6 +45,51 @@ export const airline = pgTable("airline", {
   name: text("name").notNull(),
   status: airlineStatus("status").notNull().default("draft"),
 });
+
+export const ruleSet = pgTable("rule_set", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  limits: jsonb("limits").$type<RuleSetLimits>().notNull(),
+});
+
+/** How one airline rosters one family. `profile` is the validated seed file, sources included. */
+export const rosterProfile = pgTable(
+  "roster_profile",
+  {
+    airlineIcao: text("airline_icao")
+      .notNull()
+      .references(() => airline.icao),
+    familyId: text("family_id")
+      .notNull()
+      .references(() => aircraftFamily.id),
+    rosterType: text("roster_type").notNull(),
+    ruleSetId: text("rule_set_id")
+      .notNull()
+      .references(() => ruleSet.id),
+    profile: jsonb("profile").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.airlineIcao, t.familyId] })],
+);
+
+/** A crew base: a display code and its airports. */
+export const base = pgTable(
+  "base",
+  {
+    airlineIcao: text("airline_icao").notNull(),
+    familyId: text("family_id").notNull(),
+    code: text("code").notNull(),
+    name: text("name").notNull(),
+    /** ICAO codes. Not a foreign key: airports arrive with a schedule, bases with a profile. */
+    airports: text("airports").array().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.airlineIcao, t.familyId, t.code] }),
+    foreignKey({
+      columns: [t.airlineIcao, t.familyId],
+      foreignColumns: [rosterProfile.airlineIcao, rosterProfile.familyId],
+    }).onDelete("cascade"),
+  ],
+);
 
 // --- Written by schedule imports.
 
@@ -121,4 +169,28 @@ export const scheduledLeg = pgTable(
     check("days_of_week_range", sql`${t.daysOfWeek} between 1 and 127`),
     check("block_minutes_positive", sql`${t.blockMinutes} > 0`),
   ],
+);
+
+/** Weekly departures per route and family, derived from the legs. */
+export const route = pgView("route").as((qb) =>
+  qb
+    .select({
+      datasetId: scheduledLeg.datasetId,
+      airlineIcao: scheduleDataset.airlineIcao,
+      familyId: scheduledLeg.familyId,
+      originIcao: scheduledLeg.originIcao,
+      destinationIcao: scheduledLeg.destinationIcao,
+      weeklyDepartures: sql<number>`sum(bit_count(${scheduledLeg.daysOfWeek}::int::bit(7)))::int`.as(
+        "weekly_departures",
+      ),
+    })
+    .from(scheduledLeg)
+    .innerJoin(scheduleDataset, eq(scheduleDataset.id, scheduledLeg.datasetId))
+    .groupBy(
+      scheduledLeg.datasetId,
+      scheduleDataset.airlineIcao,
+      scheduledLeg.familyId,
+      scheduledLeg.originIcao,
+      scheduledLeg.destinationIcao,
+    ),
 );

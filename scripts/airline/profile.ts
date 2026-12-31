@@ -1,0 +1,98 @@
+import type { ProfileInput } from "@crosswind/db";
+import { z } from "zod";
+
+/** A curated value. Only a design choice may go without a source. */
+const curated = <T extends z.ZodType>(value: T) =>
+  z
+    .strictObject({
+      value,
+      confidence: z.enum(["evidenced", "estimated", "assumed"]),
+      source: z.string().min(1).nullable(),
+      note: z.string().min(1),
+    })
+    .refine((v) => v.source !== null || v.confidence === "assumed", {
+      path: ["source"],
+      error: "Needs a source, or the confidence must be assumed",
+    });
+
+const range = (item: z.ZodNumber) =>
+  z.tuple([item, item]).refine(([low, high]) => low <= high, "The first number must not be above the second");
+const positive = z.number().positive();
+const count = z.int().min(0);
+const share = z.number().min(0).max(1);
+const bySeniority = <T extends z.ZodType>(value: T) =>
+  z.strictObject({ junior: value, mid: value, senior: value });
+
+const base = z.strictObject({
+  code: z.string().regex(/^[A-Z]{3}$/),
+  name: z.string().min(1),
+  airports: z
+    .array(z.strictObject({ iata: z.string().regex(/^[A-Z]{3}$/), icao: z.string().regex(/^[A-Z]{4}$/) }))
+    .min(1),
+});
+
+/** One roster type so far. Slices 8 to 10 add the others. */
+export const profileSchema = z.strictObject({
+  $comment: z.string().optional(),
+  airline: z.strictObject({ icao: z.string(), iata: z.string(), name: z.string() }),
+  aircraftFamily: z.string(),
+  rosterType: z.literal("seniority-trip-lines"),
+  ruleSet: z.string(),
+  bases: curated(
+    z
+      .array(base)
+      .min(1)
+      .refine((bases) => new Set(bases.map((b) => b.code)).size === bases.length, "Base codes must be unique"),
+  ),
+  lineValue: z.strictObject({
+    alvRangeHours: curated(range(positive)),
+    targetAlvHours: curated(positive),
+    lineWindowHours: curated(positive),
+    maxLineHours: curated(positive),
+    periodScaling: curated(z.string()),
+  }),
+  trips: z.strictObject({
+    lengthDays: curated(range(z.int().positive())),
+    creditPerDutyDayHours: curated(range(positive)),
+    legsPerDutyDay: curated(range(z.int().positive())),
+  }),
+  daysOff: z.strictObject({
+    regularLinePerPeriod: curated(range(count)),
+    reserveLinePerPeriod: curated(range(count)),
+  }),
+  standby: z.strictObject({
+    kind: curated(z.literal("short-call")),
+    windowMaxHours: curated(positive),
+    callToReportHours: curated(positive),
+    maxShortCallsPerPeriod: curated(count),
+    minConsecutiveOnCallDays: curated(count),
+    standbyDaysBySeniority: curated(bySeniority(count)),
+    callOutProbability: curated(share),
+  }),
+  seniorityEffects: curated(
+    bySeniority(z.strictObject({ weekendDaysOffShare: share, earlyReportShare: share })),
+  ),
+  dutyTimes: z.strictObject({
+    reportBeforeDepartureMinutes: curated(count),
+    releaseAfterArrivalMinutes: curated(count),
+    minTurnaroundMinutes: curated(count),
+  }),
+});
+
+/** Validates a profile file. The error names every failing field. */
+export function parseProfile(input: unknown): ProfileInput {
+  const result = profileSchema.safeParse(input);
+  if (!result.success) {
+    const issues = result.error.issues.map((i) => `- ${i.path.join(".") || "(file)"}: ${i.message}`);
+    throw new Error(`The profile is not valid. Nothing was changed.\n${issues.join("\n")}`);
+  }
+  const { airline, aircraftFamily, rosterType, ruleSet, bases } = result.data;
+  return {
+    airlineIcao: airline.icao,
+    familyId: aircraftFamily,
+    rosterType,
+    ruleSetId: ruleSet,
+    bases: bases.value.map((b) => ({ code: b.code, name: b.name, airports: b.airports.map((a) => a.icao) })),
+    profile: result.data,
+  };
+}

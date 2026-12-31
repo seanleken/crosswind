@@ -1,0 +1,111 @@
+import { readFileSync } from "node:fs";
+import {
+  applyProfile,
+  listDatasets,
+  listPickerOptions,
+  publishProblems,
+  saveDataset,
+  setAirlineStatus,
+} from "@crosswind/db";
+import * as schema from "@crosswind/db/schema";
+import { createTestDb, type TestDb } from "@crosswind/db/testing";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fetchFile, network, profile, seedMadeUpAirline, seedMadeUpReference, seeds } from "./fixtures.ts";
+import { prepareImport } from "./import.ts";
+import { parseProfile } from "./profile.ts";
+import { readRuleSets } from "./seed-files.ts";
+
+type Json = Record<string, unknown>;
+const delta = () =>
+  JSON.parse(readFileSync(new URL("../../seed/airlines/dal-a320.profile.json", import.meta.url), "utf8")) as Json;
+
+describe("roster profile file", () => {
+  it("accepts the Delta profile", () => {
+    const parsed = parseProfile(delta());
+    expect(parsed).toMatchObject({ airlineIcao: "DAL", familyId: "a320", ruleSetId: "faa-part-117" });
+    expect(parsed.bases.find((b) => b.code === "NYC")?.airports).toEqual(["KJFK", "KLGA"]);
+  });
+
+  it.each([
+    ["trips.lengthDays.value", (p: Json) => ((p.trips as Json).lengthDays = { value: [5, 1], confidence: "assumed", source: null, note: "x" })],
+    ["standby.callOutProbability.source", (p: Json) => ((p.standby as Json).callOutProbability = { value: 0.5, confidence: "evidenced", source: null, note: "x" })],
+    ["standby.callOutProbability.value", (p: Json) => ((p.standby as Json).callOutProbability = { value: 6, confidence: "assumed", source: null, note: "x" })],
+    ["dutyTimes", (p: Json) => delete p.dutyTimes],
+    ["rosterType", (p: Json) => (p.rosterType = "something-else")],
+  ])("names the failing field: %s", (field, damage) => {
+    const file = delta();
+    damage(file);
+    expect(() => parseProfile(file)).toThrow(field);
+  });
+});
+
+describe("rule set", () => {
+  it("matches Part 117 at hand-checked points", () => {
+    const limits = readRuleSets().find((r) => r.id === "faa-part-117")?.limits;
+    const duty = (hour: number, legs: number) => {
+      const row = limits?.dutyPeriod.find((b) => hour * 60 >= b.from && hour * 60 < b.to)?.maxMinutesByLegs;
+      return (row?.[Math.min(legs, row.length) - 1] ?? NaN) / 60;
+    };
+    expect([duty(3, 1), duty(4, 4), duty(5, 5), duty(7, 2), duty(11, 3), duty(17, 7), duty(23, 4), duty(8, 9)]).toEqual([
+      9, 10, 11.5, 14, 13, 9, 9, 11.5,
+    ]);
+    expect(limits?.flightTime.map((b) => b.maxMinutes / 60)).toEqual([8, 9, 8]);
+    expect(limits?.dutyPeriod.every((b) => b.maxMinutesByLegs.length === 7)).toBe(true);
+  });
+});
+
+describe("publishing", () => {
+  let test: TestDb;
+  beforeEach(async () => {
+    test = await createTestDb();
+  });
+  afterEach(() => test.close());
+
+  it("lists what is missing, and nothing once the airline is complete", async () => {
+    const { db } = test;
+    await seedMadeUpReference(db);
+    expect((await publishProblems(db, "EXA")).join(" ")).toMatch(/profile.*rule set.*bases.*schedule/);
+    await applyProfile(db, profile);
+    expect(await publishProblems(db, "EXA")).toEqual(["It has no imported schedule."]);
+    await saveDataset(db, prepareImport(fetchFile(["AAAA", "BBBB"], network), seeds).dataset);
+    expect(await publishProblems(db, "EXA")).toEqual([]);
+  });
+
+  it("changes nothing when the rule set is unknown", async () => {
+    const { db } = test;
+    await seedMadeUpReference(db);
+    await expect(applyProfile(db, { ...profile, ruleSetId: "nope" })).rejects.toThrow(/ruleSet/);
+    expect(await db.select().from(schema.rosterProfile)).toEqual([]);
+  });
+
+  it("offers live airlines only, and only bases with departures", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    expect((await listPickerOptions(db)).map((o) => [o.baseCode, o.weeklyDepartures])).toEqual([
+      ["ALB", 14],
+      ["BBB", 7],
+    ]);
+    await setAirlineStatus(db, "EXA", "draft");
+    expect(await listPickerOptions(db)).toEqual([]);
+  });
+
+  it("replaces bases when a profile is applied again, and reseeding keeps an airline live", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    await applyProfile(db, { ...profile, bases: profile.bases.slice(1, 2) });
+    await seedMadeUpReference(db);
+    expect((await listPickerOptions(db)).map((o) => o.baseCode)).toEqual(["BBB"]);
+  });
+
+  it("uses only the most recent week", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    const { dataset } = prepareImport(fetchFile(["AAAA", "BBBB"], network), seeds);
+    await saveDataset(db, { ...dataset, weekStart: "2026-10-12", weekEnd: "2026-10-18", legs: dataset.legs.slice(0, 1) });
+    expect((await listPickerOptions(db)).map((o) => o.weeklyDepartures)).toEqual([7]);
+    expect((await listDatasets(db)).map((d) => [d.weekStart, d.legs])).toEqual([
+      ["2026-10-12", 1],
+      ["2026-10-05", 2],
+    ]);
+  });
+});
