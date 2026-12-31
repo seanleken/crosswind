@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import type { RuleSetLimits } from "@crosswind/domain";
 import { z } from "zod";
-import { profileSchema } from "./profile.ts";
+import { profileSchema } from "@crosswind/db/profile-schema";
 
 const airlines = z.object({
   airlines: z.array(

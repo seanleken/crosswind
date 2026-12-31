@@ -3,6 +3,7 @@ import {
   applyProfile,
   listDatasets,
   listPickerOptions,
+  loadGeneratorData,
   publishProblems,
   saveDataset,
   setAirlineStatus,
@@ -12,7 +13,7 @@ import { createTestDb, type TestDb } from "@crosswind/db/testing";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fetchFile, network, profile, seedMadeUpAirline, seedMadeUpReference, seeds } from "./fixtures.ts";
 import { prepareImport } from "./import.ts";
-import { parseProfile } from "./profile.ts";
+import { parseProfile } from "@crosswind/db/profile-schema";
 import { readRuleSets } from "./seed-files.ts";
 
 type Json = Record<string, unknown>;
@@ -84,6 +85,7 @@ describe("publishing", () => {
     expect((await listPickerOptions(db)).map((o) => [o.baseCode, o.weeklyDepartures])).toEqual([
       ["ALB", 14],
       ["BBB", 7],
+      ["CCC", 1],
     ]);
     await setAirlineStatus(db, "EXA", "draft");
     expect(await listPickerOptions(db)).toEqual([]);
@@ -105,7 +107,25 @@ describe("publishing", () => {
     expect((await listPickerOptions(db)).map((o) => o.weeklyDepartures)).toEqual([7]);
     expect((await listDatasets(db)).map((d) => [d.weekStart, d.legs])).toEqual([
       ["2026-10-12", 1],
-      ["2026-10-05", 2],
+      ["2026-10-05", 3],
     ]);
+  });
+
+  it("loads what the engine needs, for live airlines only", async () => {
+    const { db } = test;
+    await seedMadeUpAirline(db);
+    const request = { airlineIcao: "EXA", familyId: "a320", baseCode: "ALB" };
+    const data = await loadGeneratorData(db, request);
+    expect(data).toMatchObject({
+      base: { code: "ALB", timeZone: "America/New_York", airports: ["AAAA", "BBBB"] },
+      firstMonday: "2026-10-05",
+      ruleSetName: "FAA Part 117",
+      dutyTimes: { minTurnaroundMinutes: 35 },
+    });
+    expect(data?.style.lengthWeights.map((w) => w.days)).toEqual([1, 2, 3, 4]);
+    expect(data?.legs).toHaveLength(3);
+    expect(await loadGeneratorData(db, { ...request, baseCode: "NOPE" })).toBeUndefined();
+    await setAirlineStatus(db, "EXA", "draft");
+    expect(await loadGeneratorData(db, request)).toBeUndefined();
   });
 });

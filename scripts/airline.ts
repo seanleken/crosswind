@@ -6,7 +6,7 @@ import { withDb } from "@crosswind/db/connect";
 import { fetchFileSchema } from "./airline/aerodatabox.ts";
 import { fetchWeek } from "./airline/fetch.ts";
 import { prepareImport } from "./airline/import.ts";
-import { parseProfile } from "./airline/profile.ts";
+import { parseProfile } from "@crosswind/db/profile-schema";
 import { readAirline, readFamilies, readHolidays, readModels, readProfileAirports } from "./airline/seed-files.ts";
 import { targetDatabase } from "./target-database.ts";
 

@@ -6,6 +6,7 @@ import {
   type Database,
   type ProfileInput,
 } from "@crosswind/db";
+import { readFileSync } from "node:fs";
 import { planWindows, type FetchFile } from "./aerodatabox.ts";
 import { prepareImport, type ImportSeeds } from "./import.ts";
 import { readRuleSets } from "./seed-files.ts";
@@ -118,16 +119,22 @@ export const profile: ProfileInput = {
   bases: [
     { code: "ALB", name: "Alpha and Bravo", airports: ["AAAA", "BBBB"] },
     { code: "BBB", name: "Bravo", airports: ["BBBB"] },
+    { code: "CCC", name: "Charlie", airports: ["CCCC"] },
     { code: "ZZZ", name: "No flights", airports: ["ZZZZ"] },
   ],
-  profile: {},
+  // The engine reads its settings from the profile, so the made-up airline borrows Delta's.
+  profile: JSON.parse(
+    readFileSync(new URL("../../seed/airlines/dal-a320.profile.json", import.meta.url), "utf8"),
+  ),
 };
 
 const everyDay = [5, 6, 7, 8, 9, 10, 11];
 const flown = { model: "Airbus A320", reg: "X-1" };
 export const network: FlightInput[] = [
-  ...daily(everyDay, { number: "EX 100", from: "AAAA", to: "BBBB", ...flown }, "08:00", "11:00"),
-  ...daily(everyDay, { number: "EX 101", from: "BBBB", to: "AAAA", ...flown }, "12:00", "20:00"),
+  ...daily(everyDay, { number: "EX 100", from: "AAAA", to: "BBBB", ...flown }, "08:00", "08:30"),
+  ...daily(everyDay, { number: "EX 101", from: "BBBB", to: "AAAA", ...flown }, "09:30", "16:00"),
+  // Charlie has a flight out and none back, so no trip can start there.
+  ...daily([5], { number: "EX 300", from: "CCCC", to: "AAAA", ...flown }, "09:00", "12:00"),
 ];
 
 export async function seedMadeUpReference(db: Database): Promise<void> {

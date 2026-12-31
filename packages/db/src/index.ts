@@ -1,4 +1,5 @@
 export { createDb, type Database } from "./client.ts";
+export { loadGeneratorData, type GeneratorData, type GeneratorRequest } from "./generator-data.ts";
 export { readHealth, type Health } from "./health.ts";
 export {
   applyProfile,

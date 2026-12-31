@@ -10,10 +10,10 @@ test("picks an airline, a family and a base", async ({ page }) => {
   await page.getByRole("link", { name: "A320 family" }).click();
 
   const bases = page.getByRole("region", { name: "Base" }).getByRole("link");
-  await expect(bases).toHaveCount(2);
+  await expect(bases).toHaveCount(3);
   await expect(page.getByText("No flights")).toHaveCount(0);
   await bases.filter({ hasText: "ALB" }).click();
-  await expect(page.getByRole("status")).toHaveText("EX A320 ALB: 14 departures a week");
+  await expect(page.getByRole("status")).toHaveText("EX A320 ALB");
   await expect(page).toHaveURL(/airline=EXA&family=a320&base=ALB/);
 
   const overflow = await page.evaluate(

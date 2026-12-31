@@ -1,5 +1,6 @@
-import type { ProfileInput } from "@crosswind/db";
+import type { DutyTimes, TripStyle } from "@crosswind/domain";
 import { z } from "zod";
+import type { ProfileInput } from "./profile.ts";
 
 /** A curated value. Only a design choice may go without a source. */
 const curated = <T extends z.ZodType>(value: T) =>
@@ -55,6 +56,9 @@ export const profileSchema = z.strictObject({
     lengthDays: curated(range(z.int().positive())),
     creditPerDutyDayHours: curated(range(positive)),
     legsPerDutyDay: curated(range(z.int().positive())),
+    lengthWeights: curated(z.record(z.string().regex(/^[1-9]$/), z.number().min(0))),
+    maxSitHours: curated(positive),
+    maxLayoverHours: curated(positive),
   }),
   daysOff: z.strictObject({
     regularLinePerPeriod: curated(range(count)),
@@ -78,6 +82,32 @@ export const profileSchema = z.strictObject({
     minTurnaroundMinutes: curated(count),
   }),
 });
+
+export type RosterProfile = z.infer<typeof profileSchema>;
+
+/** How long the longest trip may be for now. Longer ones arrive with the monthly roster in slice 4. */
+const MAX_TRIP_DAYS = 4;
+
+/** The profile's values in the form the engine takes. */
+export function engineSettings(profile: RosterProfile): { dutyTimes: DutyTimes; style: TripStyle } {
+  const { trips, dutyTimes } = profile;
+  const [shortest, longest] = trips.lengthDays.value;
+  return {
+    dutyTimes: {
+      reportBeforeDepartureMinutes: dutyTimes.reportBeforeDepartureMinutes.value,
+      releaseAfterArrivalMinutes: dutyTimes.releaseAfterArrivalMinutes.value,
+      minTurnaroundMinutes: dutyTimes.minTurnaroundMinutes.value,
+    },
+    style: {
+      lengthWeights: Object.entries(trips.lengthWeights.value)
+        .map(([days, weight]) => ({ days: Number(days), weight }))
+        .filter(({ days }) => days >= shortest && days <= Math.min(longest, MAX_TRIP_DAYS)),
+      legsPerDutyDay: trips.legsPerDutyDay.value,
+      maxSitMinutes: trips.maxSitHours.value * 60,
+      maxLayoverMinutes: trips.maxLayoverHours.value * 60,
+    },
+  };
+}
 
 /** Validates a profile file. The error names every failing field. */
 export function parseProfile(input: unknown): ProfileInput {

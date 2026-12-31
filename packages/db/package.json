@@ -8,7 +8,8 @@
     "./connect": "./src/connect.ts",
     "./migrate": "./src/migrate.ts",
     "./schema": "./src/schema.ts",
-    "./testing": "./src/testing.ts"
+    "./testing": "./src/testing.ts",
+    "./profile-schema": "./src/profile-schema.ts"
   },
   "scripts": {
     "typecheck": "tsc",
@@ -18,7 +19,8 @@
     "@crosswind/domain": "workspace:*",
     "@vercel/functions": "4.0.9",
     "drizzle-orm": "0.45.4",
-    "pg": "8.23.1"
+    "pg": "8.23.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

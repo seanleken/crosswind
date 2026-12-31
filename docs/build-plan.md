@@ -89,16 +89,16 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 **Acceptance criteria**
 
-- [ ] One command starts the app locally from a fresh clone, given Postgres.app running and a database URL in the environment file. No Docker is needed.
-- [ ] One command runs typecheck, lint and all tests, and CI runs the same command on every push.
-- [ ] A health page in the deployed app reads a value from the database.
-- [ ] A lint rule or test fails the build if the `domain` package imports the database client, a network library or reads the system clock.
-- [ ] A deliberately thrown error in the deployed app appears in error tracking.
-- [ ] The design system's colour, type, spacing and corner tokens are in the Tailwind theme under the same names, and the health page uses them.
-- [ ] Unit and integration tests run on PGlite with no services to start, each run from an empty database.
-- [ ] End-to-end tests run against a throwaway Postgres database: Postgres.app locally, and GitHub Actions' built-in Postgres service in CI. No test ever connects to Neon.
-- [ ] The same Drizzle migrations apply cleanly to PGlite, Postgres.app and Neon.
-- [ ] One date and time library is chosen, and a lint rule or test blocks the built-in `Date` in the `domain` package.
+- [x] One command starts the app locally from a fresh clone, given Postgres.app running and a database URL in the environment file. No Docker is needed.
+- [x] One command runs typecheck, lint and all tests, and CI runs the same command on every push.
+- [x] A health page in the deployed app reads a value from the database.
+- [x] A lint rule or test fails the build if the `domain` package imports the database client, a network library or reads the system clock.
+- [x] A deliberately thrown error in the deployed app appears in error tracking.
+- [x] The design system's colour, type, spacing and corner tokens are in the Tailwind theme under the same names, and the health page uses them.
+- [x] Unit and integration tests run on PGlite with no services to start, each run from an empty database.
+- [x] End-to-end tests run against a throwaway Postgres database: Postgres.app locally, and GitHub Actions' built-in Postgres service in CI. No test ever connects to Neon.
+- [x] The same Drizzle migrations apply cleanly to PGlite, Postgres.app and Neon.
+- [x] One date and time library is chosen, and a lint rule or test blocks the built-in `Date` in the `domain` package.
 
 ---
 
@@ -143,33 +143,33 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 **Acceptance criteria**
 
-- [ ] Airports are imported with ICAO and IATA codes, coordinates and time zone; every airport referenced by a leg has a time zone.
-- [ ] Each scheduled leg has: airline, flight number, origin, destination, local departure and arrival times, days-of-week mask, validity dates, aircraft type, block minutes, dataset and source.
-- [ ] The import reads source files through an adapter, so adding a second source does not change the tables or the generator.
-- [ ] The fetch covers seven consecutive past days of both departures and arrivals at every hub and base airport, and the import builds each leg's days of operation from them.
-- [ ] The import uses scheduled times only, never revised or actual times, and keeps cancelled flights, since they are part of the timetable.
-- [ ] A flight is dropped if its codeshare status is `IsCodeshared`; `Unknown` and `IsOperator` are kept. (Most Delta flights came back as `Unknown`.)
-- [ ] A flight missing an airport code or a scheduled time at either end is dropped and counted in the report.
-- [ ] Flight numbers are stored without the space the source includes ("DL 1699" becomes "DL1699"), and the hub's own airport, which the source omits, is filled in.
-- [ ] A model-name table maps the source's text ("Airbus A321 NEO", "Boeing 737-800") to ICAO type codes. A name that is generic ("Boeing 737", "Boeing 757") maps to a family with no specific type.
-- [ ] Each leg stores the aircraft type seen most often across the week, plus the registration per day where the source gives one.
-- [ ] A leg whose aircraft data was schedule-only (quality `Basic`, no registration) is marked as family-level, and the UI shows the family, not a specific type.
-- [ ] The import report states which week was fetched and warns if it includes a public-holiday period.
-- [ ] Every outbound leg from a base has at least one return leg to that base in the data; the import report lists any outstation with no way back.
-- [ ] The fetch script reports how many API units it used, and refuses to run past a unit budget set in its configuration.
-- [ ] Ten imported flights, chosen at random, match a live flight tracker for route, departure time and aircraft family.
-- [ ] Cargo flights and codeshare duplicates are excluded.
-- [ ] Every aircraft type on an imported leg maps to a family or is on a curated skip list (types Crosswind does not offer, such as the 717, CRJ and Embraer jets). Anything else is reported as unmapped and stops the import. The report counts skipped flights by type.
-- [ ] Fetched files are never committed: they are saved to a git-ignored folder, and tests use made-up flights.
-- [ ] The import is repeatable: running it twice leaves the same rows, and it never changes curated tables (bases, families, roster profiles).
-- [ ] The picker shows the number of weekly departures for the chosen airline, family and base, and hides combinations with none.
-- [ ] A data page lists each dataset with its source, licence and import date.
-- [ ] An airline is either draft or live. Only live airlines appear in the picker; a draft airline's data is fully usable from the command line.
-- [ ] `airline import <code> <file>` loads a schedule file as a draft dataset and prints a report: legs, routes, aircraft types, anything unmapped or dropped.
-- [ ] `airline bases <code>` lists airports ranked by weekly departures per aircraft family, as candidates for the base list.
-- [ ] `airline apply <file>` validates a roster profile against the profile schema and loads it; an invalid file changes nothing and names the failing field.
-- [ ] `airline publish <code>` and `airline unpublish <code>` switch an airline between draft and live. Publish refuses if the airline has no bases, no profile or no rule set.
-- [ ] Every command defaults to the local database. Running against production needs an explicit flag and a typed confirmation, and every write command has a dry-run mode.
+- [x] Airports are imported with ICAO and IATA codes, coordinates and time zone; every airport referenced by a leg has a time zone.
+- [x] Each scheduled leg has: airline, flight number, origin, destination, local departure and arrival times, days-of-week mask, validity dates, aircraft type, block minutes, dataset and source.
+- [x] The import reads source files through an adapter, so adding a second source does not change the tables or the generator.
+- [x] The fetch covers seven consecutive past days of both departures and arrivals at every hub and base airport, and the import builds each leg's days of operation from them.
+- [x] The import uses scheduled times only, never revised or actual times, and keeps cancelled flights, since they are part of the timetable.
+- [x] A flight is dropped if its codeshare status is `IsCodeshared`; `Unknown` and `IsOperator` are kept. (Most Delta flights came back as `Unknown`.)
+- [x] A flight missing an airport code or a scheduled time at either end is dropped and counted in the report.
+- [x] Flight numbers are stored without the space the source includes ("DL 1699" becomes "DL1699"), and the hub's own airport, which the source omits, is filled in.
+- [x] A model-name table maps the source's text ("Airbus A321 NEO", "Boeing 737-800") to ICAO type codes. A name that is generic ("Boeing 737", "Boeing 757") maps to a family with no specific type.
+- [x] Each leg stores the aircraft type seen most often across the week, plus the registration per day where the source gives one.
+- [x] A leg whose aircraft data was schedule-only (quality `Basic`, no registration) is marked as family-level, and the UI shows the family, not a specific type.
+- [x] The import report states which week was fetched and warns if it includes a public-holiday period.
+- [x] Every outbound leg from a base has at least one return leg to that base in the data; the import report lists any outstation with no way back.
+- [x] The fetch script reports how many API units it used, and refuses to run past a unit budget set in its configuration.
+- [ ] Ten imported flights, chosen at random, match a live flight tracker for route, departure time and aircraft family. (Not checked: Flightradar24 does not go back to the imported week. Aircraft looked right for three flights. Check against a newer week when one is imported.)
+- [x] Cargo flights and codeshare duplicates are excluded.
+- [x] Every aircraft type on an imported leg maps to a family or is on a curated skip list (types Crosswind does not offer, such as the 717, CRJ and Embraer jets). Anything else is reported as unmapped and stops the import. The report counts skipped flights by type.
+- [x] Fetched files are never committed: they are saved to a git-ignored folder, and tests use made-up flights.
+- [x] The import is repeatable: running it twice leaves the same rows, and it never changes curated tables (bases, families, roster profiles).
+- [x] The picker shows the number of weekly departures for the chosen airline, family and base, and hides combinations with none.
+- [x] A data page lists each dataset with its source, licence and import date.
+- [x] An airline is either draft or live. Only live airlines appear in the picker; a draft airline's data is fully usable from the command line.
+- [x] `airline import <code> <file>` loads a schedule file as a draft dataset and prints a report: legs, routes, aircraft types, anything unmapped or dropped.
+- [x] `airline bases <code>` lists airports ranked by weekly departures per aircraft family, as candidates for the base list.
+- [x] `airline apply <file>` validates a roster profile against the profile schema and loads it; an invalid file changes nothing and names the failing field.
+- [x] `airline publish <code>` and `airline unpublish <code>` switch an airline between draft and live. Publish refuses if the airline has no bases, no profile or no rule set.
+- [x] Every command defaults to the local database. Running against production needs an explicit flag and a typed confirmation, and every write command has a dry-run mode.
 
 **Risks:** real aircraft detail depends on the source having live coverage at that airport; where it does not, legs fall back to family level. A past week reflects what was scheduled that week, so a holiday week gives an unusual timetable. The provider's pricing page gives at least 180 days of history on every plan; the first request confirms it. The response describes only the far end of each flight, so a hub's own details come from its appearances in other airports' data; if any are missing, a public-domain airport list is the fallback. Regional partner flights appear under the mainline airline's code. Pulling by hub and base airport captures every flight that touches one, in both directions. It misses only flights between two airports that are neither, which are rare for the launch airlines and not needed to build a roster.
 

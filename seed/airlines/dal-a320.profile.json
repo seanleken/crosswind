@@ -151,6 +151,30 @@
       "confidence": "estimated",
       "source": "https://www.airlinepilotforums.com/1482514-post2.html",
       "note": "Forum post from 2013: 2 to 3 on average, above 4 on shuttle-heavy flying."
+    },
+    "lengthWeights": {
+      "value": {
+        "1": 1,
+        "2": 2,
+        "3": 4,
+        "4": 4,
+        "5": 2
+      },
+      "confidence": "assumed",
+      "source": "https://www.airlinepilotforums.com/delta/142020-lax-line-life.html",
+      "note": "Design choice: how likely each trip length is, relative to the others. The direction is sourced (forum: mostly 3 to 5 days, few 2-day and fewer 1-day trips); the numbers are not."
+    },
+    "maxSitHours": {
+      "value": 4,
+      "confidence": "assumed",
+      "source": null,
+      "note": "Design choice: longest wait between two legs of one duty."
+    },
+    "maxLayoverHours": {
+      "value": 30,
+      "confidence": "assumed",
+      "source": null,
+      "note": "Design choice: longest stop between two duties, from release to report."
     }
   },
   "daysOff": {

@@ -1,6 +1,7 @@
 import { listPickerOptions, type PickerOption } from "@crosswind/db";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { GenerateForm } from "@/components/generate-form";
 import { OptionTile } from "@/components/option-tile";
 import { getDb } from "@/server/db";
 
@@ -90,10 +91,17 @@ export default async function GeneratePage({ searchParams }: PageProps<"/generat
       )}
 
       {chosen && (
-        <p role="status" className="text-data">
-          {chosen.airlineIata} {chosen.familyId.toUpperCase()} {chosen.baseCode}:{" "}
-          {perWeek(chosen.weeklyDepartures)}
-        </p>
+        <div className="flex flex-wrap items-center gap-space-6">
+          <GenerateForm
+            airline={chosen.airlineIcao}
+            family={chosen.familyId}
+            base={chosen.baseCode}
+            label="Generate trip"
+          />
+          <p role="status" className="text-data">
+            {chosen.airlineIata} {chosen.familyId.toUpperCase()} {chosen.baseCode}
+          </p>
+        </div>
       )}
     </>
   );
