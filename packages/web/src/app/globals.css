@@ -1,0 +1,8 @@
+@import "tailwindcss";
+@import "../styles/theme.css";
+
+/* next/font hosts the two families itself, under generated names. */
+:root {
+  --font-sans: var(--font-space-grotesk), system-ui, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+}

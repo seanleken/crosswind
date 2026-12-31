@@ -1,0 +1,33 @@
+{
+  "name": "crosswind",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "node --env-file-if-exists=.env scripts/dev.ts",
+    "check": "pnpm run --no-bail \"/^check:/\"",
+    "check:types": "tsc && pnpm -r --parallel --no-bail typecheck",
+    "check:lint": "eslint . --max-warnings 0",
+    "check:test": "vitest run",
+    "test:e2e": "node scripts/e2e.ts",
+    "db:generate": "pnpm --filter @crosswind/db generate",
+    "db:migrate": "node --env-file-if-exists=.env scripts/migrate.ts"
+  },
+  "dependencies": {
+    "@crosswind/db": "workspace:*",
+    "pg": "8.23.1"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.5",
+    "@types/pg": "8.23.1",
+    "eslint": "9.39.5",
+    "eslint-config-next": "16.5.3",
+    "fast-check": "5.0.1",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.79.0",
+    "vitest": "5.1.2"
+  }
+}

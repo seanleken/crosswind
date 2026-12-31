@@ -1,0 +1,263 @@
+{
+  "$comment": "Crosswind roster profile. Every value has a source and a confidence: evidenced (primary source), estimated (forum, wiki or dated source), assumed (a design choice with no source). Researched 31 December 2026. Delta's pilot agreement became amendable on 31 December 2026, so contract figures may change. Second pass on 31 December 2026: bases re-checked against a union publication and Delta's own hub list. The union's PBS and scheduling handbooks could not be opened directly, so figures citing them were read from search excerpts of those documents, not the full text.",
+  "airline": {
+    "icao": "DAL",
+    "iata": "DL",
+    "name": "Delta Air Lines"
+  },
+  "aircraftFamily": "a320",
+  "rosterType": "seniority-trip-lines",
+  "ruleSet": "faa-part-117",
+  "bases": {
+    "value": [
+      {
+        "code": "ATL",
+        "name": "Atlanta",
+        "airports": [
+          {
+            "iata": "ATL",
+            "icao": "KATL"
+          }
+        ]
+      },
+      {
+        "code": "DTW",
+        "name": "Detroit",
+        "airports": [
+          {
+            "iata": "DTW",
+            "icao": "KDTW"
+          }
+        ]
+      },
+      {
+        "code": "LAX",
+        "name": "Los Angeles",
+        "airports": [
+          {
+            "iata": "LAX",
+            "icao": "KLAX"
+          }
+        ]
+      },
+      {
+        "code": "MSP",
+        "name": "Minneapolis-St Paul",
+        "airports": [
+          {
+            "iata": "MSP",
+            "icao": "KMSP"
+          }
+        ]
+      },
+      {
+        "code": "NYC",
+        "name": "New York",
+        "airports": [
+          {
+            "iata": "JFK",
+            "icao": "KJFK"
+          },
+          {
+            "iata": "LGA",
+            "icao": "KLGA"
+          }
+        ]
+      },
+      {
+        "code": "SEA",
+        "name": "Seattle",
+        "airports": [
+          {
+            "iata": "SEA",
+            "icao": "KSEA"
+          }
+        ]
+      },
+      {
+        "code": "SLC",
+        "name": "Salt Lake City",
+        "airports": [
+          {
+            "iata": "SLC",
+            "icao": "KSLC"
+          }
+        ]
+      }
+    ],
+    "confidence": "evidenced",
+    "source": "https://dal.alpa.org/Library/Publications/rcc-report-rps-results-may-2026-5-6-2026",
+    "note": "The pilots' union's May 2026 rotation-preference report lists seven A320 categories: ATL, DTW, LAX, MSP, NYC, SEA and SLC. A base is a display code plus its airports. NYC is Delta's base name, not an airport; Crosswind uses JFK and LGA, Delta's two New York hubs. Pilot forum posts say New York crews can also be assigned trips from EWR, but it is not a Delta hub and is excluded. In the first release a trip starts and ends at the same airport. Offer a base only if the schedule data has enough A320-family departures there."
+  },
+  "lineValue": {
+    "alvRangeHours": {
+      "value": [
+        72,
+        84
+      ],
+      "confidence": "evidenced",
+      "source": "https://dal.alpa.org/Portals/1/Documents/committees/pbs/other/pbs-reference-handbook.pdf",
+      "note": "Average line value for a narrowbody position, set per position and bid period."
+    },
+    "targetAlvHours": {
+      "value": 76,
+      "confidence": "assumed",
+      "source": "https://dal.alpa.org/Portals/1/ThemePluginPro/uploads/2025/9/2/DALContractComparison-2026.pdf",
+      "note": "Design choice. The contract's 12-period rolling target is 73 to 78 hours; 76 sits inside it."
+    },
+    "lineWindowHours": {
+      "value": 10,
+      "confidence": "evidenced",
+      "source": "https://dal.alpa.org/Portals/1/Documents/committees/pbs/other/pbs-reference-handbook.pdf",
+      "note": "A regular line must fall within the target plus or minus 10 hours."
+    },
+    "maxLineHours": {
+      "value": 91.5,
+      "confidence": "evidenced",
+      "source": "https://dal.alpa.org/Portals/1/Documents/committees/pbs/other/pbs-reference-handbook.pdf",
+      "note": "Upper cap for a narrowbody line."
+    },
+    "periodScaling": {
+      "value": "scale monthly figures by 28/30",
+      "confidence": "assumed",
+      "source": null,
+      "note": "Crosswind rosters are 28-day blocks; the contract figures are per bid period of about 30 days."
+    }
+  },
+  "trips": {
+    "lengthDays": {
+      "value": [
+        1,
+        5
+      ],
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/delta/142020-lax-line-life.html",
+      "note": "Forum: mostly 3 to 5 day trips at one base, few 2-day and fewer 1-day trips. Weight towards 3 and 4 days."
+    },
+    "creditPerDutyDayHours": {
+      "value": [
+        5,
+        7
+      ],
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/1482514-post2.html",
+      "note": "Forum post from 2013. The contract's average daily guarantee is 5:15."
+    },
+    "legsPerDutyDay": {
+      "value": [
+        2,
+        4
+      ],
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/1482514-post2.html",
+      "note": "Forum post from 2013: 2 to 3 on average, above 4 on shuttle-heavy flying."
+    }
+  },
+  "daysOff": {
+    "regularLinePerPeriod": {
+      "value": [
+        13,
+        17
+      ],
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/1482514-post2.html",
+      "note": "Forum, 2013: most lines average 14 days off, some 15 to 17. Scale to 28 days."
+    },
+    "reserveLinePerPeriod": {
+      "value": [
+        12,
+        15
+      ],
+      "confidence": "evidenced",
+      "source": "https://dal.alpa.org/Portals/1/Documents/committees/pbs/other/pbs-reference-handbook.pdf",
+      "note": "Depends on the line value, month length and staffing."
+    }
+  },
+  "standby": {
+    "kind": {
+      "value": "short-call",
+      "confidence": "evidenced",
+      "source": "https://dal.alpa.org/Portals/1/ThemePluginPro/uploads/2025/9/2/Contract-History-2026-Final-With-Bookmarks-And-TOC-V2.pdf",
+      "note": "Delta reserve is long call by default, with conversion to short call. Crosswind models short call only in the first release."
+    },
+    "windowMaxHours": {
+      "value": 12,
+      "confidence": "evidenced",
+      "source": "https://dal.alpa.org/Portals/1/ThemePluginPro/uploads/2025/9/2/Contract-History-2026-Final-With-Bookmarks-And-TOC-V2.pdf",
+      "note": "Short call periods are limited to 12 hours."
+    },
+    "callToReportHours": {
+      "value": 2,
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/delta/137598-typical-reserve-schedule.html",
+      "note": "The contract history describes short call as a two-hour system; a 2021 forum post says about 2 hours with no fixed time written down."
+    },
+    "maxShortCallsPerPeriod": {
+      "value": 6,
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/delta/137598-typical-reserve-schedule.html",
+      "note": "Forum, 2021: conversion to short call about 6 times a month at most. The contract sets the limit by number of reserve days."
+    },
+    "minConsecutiveOnCallDays": {
+      "value": 3,
+      "confidence": "estimated",
+      "source": "https://www.airlinepilotforums.com/delta/137598-typical-reserve-schedule.html",
+      "note": "Forum, 2021, for narrowbody categories."
+    },
+    "standbyDaysBySeniority": {
+      "value": {
+        "junior": 6,
+        "mid": 2,
+        "senior": 0
+      },
+      "confidence": "assumed",
+      "source": null,
+      "note": "Design choice per 28 days, capped by the short-call limit above. Real junior pilots may hold a full reserve line instead."
+    },
+    "callOutProbability": {
+      "value": 0.6,
+      "confidence": "assumed",
+      "source": null,
+      "note": "Design choice. No sourced figure exists. Tune for how often a released day feels acceptable."
+    }
+  },
+  "seniorityEffects": {
+    "value": {
+      "junior": {
+        "weekendDaysOffShare": 0.2,
+        "earlyReportShare": 0.5
+      },
+      "mid": {
+        "weekendDaysOffShare": 0.4,
+        "earlyReportShare": 0.35
+      },
+      "senior": {
+        "weekendDaysOffShare": 0.7,
+        "earlyReportShare": 0.2
+      }
+    },
+    "confidence": "assumed",
+    "source": "https://www.airlinepilotforums.com/major/31643-delta-pilot-schedule.html",
+    "note": "Design choice. The direction is sourced (forum: junior line holders mostly fly weekends); the numbers are not."
+  },
+  "dutyTimes": {
+    "reportBeforeDepartureMinutes": {
+      "value": 60,
+      "confidence": "assumed",
+      "source": null,
+      "note": "General industry practice from the research, not Delta-specific."
+    },
+    "releaseAfterArrivalMinutes": {
+      "value": 30,
+      "confidence": "assumed",
+      "source": null,
+      "note": "General industry practice from the research, not Delta-specific."
+    },
+    "minTurnaroundMinutes": {
+      "value": 35,
+      "confidence": "assumed",
+      "source": null,
+      "note": "Within the 25 to 45 minute narrowbody range from the research."
+    }
+  }
+}

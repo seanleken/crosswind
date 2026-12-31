@@ -1,0 +1,20 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1798704703394,
+      "tag": "0000_app_metadata",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798704703758,
+      "tag": "0001_health_row",
+      "breakpoints": true
+    }
+  ]
+}

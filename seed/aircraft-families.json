@@ -1,0 +1,63 @@
+{
+  "$comment": "Aircraft families for Crosswind. A family is a group of aircraft types one pilot flies on the same qualification. The user picks a family; schedule legs carry the specific ICAO type code. Each type code belongs to exactly one family. Type codes are ICAO designators. Written 31 December 2026 from general knowledge of the designators and common type ratings; check the list against the type codes that appear in the schedule data on first import.",
+  "families": [
+    {
+      "id": "a320",
+      "name": "A320 family",
+      "types": ["A318", "A319", "A320", "A321", "A19N", "A20N", "A21N"],
+      "note": "Classic and neo variants share one type rating. Delta's '320' pilot category covers these."
+    },
+    {
+      "id": "b737",
+      "name": "737 family",
+      "types": ["B736", "B737", "B738", "B739", "B37M", "B38M", "B39M", "B3XM"],
+      "note": "Next Generation and MAX variants, flown on one rating with differences training."
+    },
+    {
+      "id": "a220",
+      "name": "A220 family",
+      "types": ["BCS1", "BCS3"],
+      "note": "A220-100 and A220-300."
+    },
+    {
+      "id": "a330",
+      "name": "A330 family",
+      "types": ["A332", "A333", "A338", "A339"],
+      "note": "Classic and neo variants."
+    },
+    {
+      "id": "a350",
+      "name": "A350 family",
+      "types": ["A359", "A35K"],
+      "note": "A350-900 and A350-1000. Kept separate from the A330 here, although some airlines cross-qualify pilots on both."
+    },
+    {
+      "id": "a380",
+      "name": "A380",
+      "types": ["A388"],
+      "note": "Single variant."
+    },
+    {
+      "id": "b777",
+      "name": "777 family",
+      "types": ["B772", "B77L", "B773", "B77W", "B778", "B779"],
+      "note": "Includes the 777X designators."
+    },
+    {
+      "id": "b787",
+      "name": "787 family",
+      "types": ["B788", "B789", "B78X"],
+      "note": "Kept separate from the 777 here, although some airlines cross-qualify pilots on both."
+    },
+    {
+      "id": "b757-767",
+      "name": "757 and 767",
+      "types": ["B752", "B753", "B762", "B763", "B764"],
+      "note": "The 757 and 767 share a common type rating. Delta splits this differently (its '7ER' category excludes the 767-400), which is the kind of case an airline-level override would handle later."
+    }
+  ],
+  "notFamilies": {
+    "note": "Not yet grouped: Embraer E-Jets, CRJ, ATR, Dash 8, 717 and other regional types. Add them when an airline that flies them is added.",
+    "cargoOnly": "Freighter designators are excluded; Crosswind is passenger-only."
+  }
+}
