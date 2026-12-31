@@ -1,6 +1,6 @@
 import { listDatasets } from "@crosswind/db";
 import type { Metadata } from "next";
-import { connection } from "next/server";
+import { requireSession } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 export const metadata: Metadata = { title: "Data" };
@@ -8,7 +8,7 @@ export const metadata: Metadata = { title: "Data" };
 const sourceNames: Record<string, string> = { aerodatabox: "AeroDataBox" };
 
 export default async function DataPage() {
-  await connection();
+  await requireSession();
   const datasets = await listDatasets(getDb());
 
   return (

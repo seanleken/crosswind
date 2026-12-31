@@ -1,12 +1,14 @@
-import { expect, test } from "@playwright/test";
+import { expect } from "@playwright/test";
+import { test } from "./signed-in";
 
 test("asks for an airline, a family, a base and a seniority, one step at a time", async ({ page }) => {
   const question = page.getByRole("heading", { level: 2 });
   const next = page.getByRole("button", { name: "Continue" });
   const steps = page.getByRole("navigation", { name: "Steps" });
 
+  // The front page leads straight into the app.
   await page.goto("/");
-  await page.getByRole("link", { name: "New roster" }).click();
+  await expect(page).toHaveURL(/\/generate$/);
   await expect(question).toHaveText("Which airline?");
   // The only airline is already selected.
   await expect(page.getByRole("radio", { name: "Example Air" })).toBeChecked();

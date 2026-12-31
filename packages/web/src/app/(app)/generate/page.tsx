@@ -5,6 +5,7 @@ import Form from "next/form";
 import Link from "next/link";
 import { PickerSteps } from "@/components/picker-steps";
 import { RadioTile, type TileOption } from "@/components/radio-tile";
+import { requireSession } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 export const metadata: Metadata = { title: "New roster" };
@@ -53,6 +54,7 @@ function tilesFor(step: Step, all: PickerOption[], chosen: Choices): TileOption[
 const address = (choices: Choices, step: Step) => `/generate?${new URLSearchParams({ ...choices, step }).toString()}`;
 
 export default async function GeneratePage({ searchParams }: PageProps<"/generate">) {
+  await requireSession();
   const params = await searchParams;
   const options = await listPickerOptions(getDb());
 

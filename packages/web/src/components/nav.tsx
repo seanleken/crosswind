@@ -6,15 +6,15 @@ import { usePathname } from "next/navigation";
 const items = [
   { href: "/generate", label: "New roster" },
   { href: "/data", label: "Data" },
-  { href: "/settings", label: "Settings", account: true },
+  { href: "/settings", label: "Settings" },
 ];
 
-export function Nav({ signedIn }: { signedIn: boolean }) {
+export function Nav() {
   const pathname = usePathname();
   return (
     <nav aria-label="Main">
       <ul className="flex flex-wrap gap-space-1 md:flex-col">
-        {items.filter((item) => signedIn || !item.account).map(({ href, label }) => {
+        {items.map(({ href, label }) => {
           const active = pathname === href;
           return (
             <li key={href}>

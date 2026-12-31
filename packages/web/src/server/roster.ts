@@ -10,6 +10,7 @@ import {
 } from "@crosswind/domain";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { requireSession } from "@/server/auth";
 import { getDb } from "@/server/db";
 
 const choice = z.string().regex(/^[A-Za-z0-9-]{1,20}$/);
@@ -41,6 +42,7 @@ export interface GeneratedRoster {
 export async function rosterFromParams(
   searchParams: Promise<Record<string, string | string[] | undefined>>,
 ): Promise<GeneratedRoster> {
+  await requireSession();
   const params = requestSchema.safeParse(await searchParams);
   if (!params.success) redirect("/generate");
   const { seed, ...choice } = params.data;

@@ -42,6 +42,14 @@ export const getSession = cache(async () => {
   return getAuth().api.getSession({ headers: requestHeaders, query: { disableRefresh: true } });
 });
 
+/**
+ * For everything in the app: visitors go to the sign-in page. Each page calls this itself, because
+ * moving between pages does not run the layout again.
+ */
+export async function requireSession() {
+  return (await getSession()) ?? redirect("/sign-in");
+}
+
 /** For the sign-in and sign-up pages, which are no use to someone already signed in. */
 export async function redirectIfSignedIn() {
   if (await getSession()) redirect("/generate");

@@ -20,7 +20,7 @@ const authEnvSchema = z.object({
   EMAIL_OUTBOX_FILE: z.string().optional(),
 });
 
-/** Apart from the rest, so that pages without accounts work before these are set. */
+/** Apart from the rest, so that the health page works before these are set. */
 export function readAuthEnv(source: Record<string, string | undefined> = process.env) {
   return authEnvSchema.parse(source);
 }

@@ -112,6 +112,7 @@ Slices 1 and 2 can run in parallel. Slices 8, 9 and 10 can start any time after 
 
 - [ ] Sign-up requires a unique username, a valid email and a password meeting the length rule; the account cannot sign in until the email is verified.
 - [ ] Sign-in works with either username or email.
+- [ ] Every page needs sign-in, except the front page, the account pages and the health page.
 - [ ] With 2FA on, a correct password leads to a code prompt, and a 6-digit code is emailed. The session starts only after the correct code.
 - [ ] A code expires after 5 minutes, works once, and is locked out after 3 wrong attempts.
 - [ ] "Trust this device" skips the code on that device for 30 days.

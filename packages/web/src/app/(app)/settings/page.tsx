@@ -1,14 +1,11 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { EmailCodesForm } from "@/components/account/email-codes-form";
-import { getSession } from "@/server/auth";
+import { requireSession } from "@/server/auth";
 
 export const metadata: Metadata = { title: "Settings" };
 
 export default async function SettingsPage() {
-  const session = await getSession();
-  if (!session) redirect("/sign-in");
-  const { name, email, twoFactorEnabled } = session.user;
+  const { name, email, twoFactorEnabled } = (await requireSession()).user;
   return (
     <>
       <h1 className="text-display">Settings</h1>

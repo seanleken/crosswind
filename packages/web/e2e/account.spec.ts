@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
 import { expect, test as base, type Page } from "@playwright/test";
+import { codeIn, emailTo, linkIn } from "./emails";
 
 const PASSWORD = "correct horse battery";
 const NEW_PASSWORD = "another long password";
@@ -12,20 +12,6 @@ const test = base.extend({
     await provide({ "x-forwarded-for": `10.${[...hash.subarray(0, 3)].join(".")}` });
   },
 });
-
-/** The newest email to an address, from the file the app writes them to. */
-async function emailTo(address: string, subject: string): Promise<string> {
-  let text = "";
-  await expect(async () => {
-    const lines = (await readFile(process.env.EMAIL_OUTBOX_FILE ?? "", "utf8")).trim().split("\n");
-    const messages = lines.map((line) => JSON.parse(line) as { to: string; subject: string; text: string });
-    text = messages.findLast((m) => m.to === address && m.subject.includes(subject))?.text ?? "";
-    expect(text).not.toBe("");
-  }).toPass({ timeout: 10_000 });
-  return text;
-}
-const linkIn = (text: string) => /http\S+/.exec(text)?.[0] ?? "";
-const codeIn = (text: string) => /\b\d{6}\b/.exec(text)?.[0] ?? "";
 
 async function signIn(page: Page, name: string, password: string) {
   await page.getByLabel("Username or email").fill(name);
@@ -116,4 +102,22 @@ test("refuses an unknown account without saying it does not exist", async ({ pag
   await page.goto("/sign-in");
   await signIn(page, "nobody", PASSWORD);
   await expect(page.getByText("That username and password don't match.")).toBeVisible();
+});
+
+test("shows visitors nothing but the way in", async ({ page, request }) => {
+  const roster = "airline=EXA&family=a320&base=ALB&seniority=mid&seed=1";
+  for (const path of ["/generate", "/data", "/settings", `/roster?${roster}`, `/roster/trip?${roster}&trip=1`]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(307);
+    expect(response.headers().location, path).toBe("/sign-in");
+    expect(await response.text(), path).not.toMatch(/EX100|Example Air/);
+    // A cookie that is no longer good is no better than none.
+    const stale = await request.get(path, { maxRedirects: 0, headers: { cookie: "better-auth.session_token=old.signature" } });
+    expect(stale.headers().location, path).toBe("/sign-in");
+  }
+  await page.goto("/");
+  await noOverflow(page);
+  await expect(page.getByRole("link", { name: "Create an account" })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/sign-in$/);
 });

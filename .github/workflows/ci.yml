@@ -7,7 +7,12 @@ permissions:
   contents: read
 
 jobs:
+  # The parts of `pnpm check`, each on its own machine so that they do not slow one another down.
   check:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [types, lint, test]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -18,7 +23,7 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
+      - run: pnpm check:${{ matrix.part }}
 
   e2e:
     runs-on: ubuntu-latest

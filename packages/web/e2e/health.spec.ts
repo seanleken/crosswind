@@ -1,8 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("the health page shows a value from the database, in the design system", async ({ page }) => {
-  await page.goto("/");
-  await page.getByRole("link", { name: "System health" }).click();
+  await page.goto("/health");
   await expect(page.getByRole("heading", { name: "System health" })).toBeVisible();
   await expect(page.getByText("ok", { exact: true })).toBeVisible();
   await expect(page.getByText(/^\d{4}Z$/)).toBeVisible();
